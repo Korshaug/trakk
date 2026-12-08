@@ -1,5 +1,5 @@
 // Tråkk service worker: nett først, cache som reserve (appen virker selv om nettet faller ut midt i en økt).
-const CACHE = 'trakk-v2';
+const CACHE = 'trakk-v3';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
@@ -12,7 +12,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith((async () => {
     try {
-      const res = await fetch(req);
+      // no-cache: spør alltid serveren (304 hvis uendret), så en ny versjon slår gjennom
+      // ved neste innlasting i stedet for etter GitHub Pages sine 10 minutter i nettleserbufferen.
+      const res = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
       if (res.ok) { const c = await caches.open(CACHE); c.put(req, res.clone()); }
       return res;
     } catch {

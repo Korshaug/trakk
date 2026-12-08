@@ -205,7 +205,7 @@ export function createScene(container, player) {
     ch.props.hus.rotation.y = -Math.PI / 2 + (r(913) - 0.5) * 0.5;
   }
 
-  loadModels().then((gltf) => {
+  const ready = loadModels().then((gltf) => {
     if (disposed) return;
     const byName = {};
     gltf.scene.traverse((o) => { byName[o.name] = o; });
@@ -242,7 +242,8 @@ export function createScene(container, player) {
     rider.userData.hip = { H: P.LaarH.position.clone(), V: P.LaarV.position.clone() };
     rider.userData.bb = P.Krank.position.clone();
     scene.add(rider);
-  }).catch((err) => console.warn('Fant ikke modellene:', err));
+  });
+  ready.catch((err) => { console.warn('Fant ikke modellene:', err); gltfPromise = null; });
 
   let disposed = false;
   let raf = 0;
@@ -325,6 +326,7 @@ export function createScene(container, player) {
   };
 
   return {
+    ready,
     start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); },
     stop() { running = false; cancelAnimationFrame(raf); },
     dispose() {

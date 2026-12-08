@@ -89,7 +89,7 @@ export function mountRide(root, player, { onEnd } = {}) {
         <button class="r-btn" data-act="down" title="Senk intensiteten 1 % (pil ned)" aria-label="Senk intensiteten">${icon('minus', { bold: true })}</button>
         <span class="r-int num" id="r-intensity" aria-label="Intensitet">100 %</span>
         <button class="r-btn" data-act="up" title="Øk intensiteten 1 % (pil opp)" aria-label="Øk intensiteten">${icon('plus', { bold: true })}</button>
-        <button class="r-btn" data-act="view" title="Bytt visning (L)" aria-label="Bytt mellom tall og landskap">${icon('mountains', { bold: true })}</button>
+        <button class="r-btn" data-act="view" id="r-view" title="Bytt visning (L)">${icon('mountains', { bold: true })}<span>Landskap</span></button>
         <button class="r-btn" data-act="fs" title="Fullskjerm (F)" aria-label="Fullskjerm">${icon('arrows-out', { bold: true })}</button>
         <button class="r-btn" data-act="end" title="Avslutt økta">${icon('stop', { bold: true })}<span>Avslutt</span></button>
       </div>
@@ -253,6 +253,10 @@ export function mountRide(root, player, { onEnd } = {}) {
     app.settings.visning = v;
     app.saveSettings();
     rideEl.classList.toggle('landscape', v === 'landskap');
+    // Knappen sier hvilken visning den bytter til.
+    el('r-view').innerHTML = v === 'landskap'
+      ? `${icon('gauge', { bold: true })}<span>Tall</span>`
+      : `${icon('mountains', { bold: true })}<span>Landskap</span>`;
     const box = root.querySelector('.scene');
     if (v === 'landskap') {
       box.hidden = false;
@@ -260,6 +264,7 @@ export function mountRide(root, player, { onEnd } = {}) {
         if (!scene) {
           const mod = await import('../scene.js');
           scene = mod.createScene(box, player);
+          scene.ready.catch(() => toast('Fant ikke 3D-modellen med rytteren. Last inn siden på nytt.', 'warn'));
         }
         scene.start();
       } catch (err) {
