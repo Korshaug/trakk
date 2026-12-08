@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tråkk</title>
+  <meta name="description" content="Treningsapp for innendørssykling: ERG-økter over Web Bluetooth, .fit-filer og forskningsbaserte treningsplaner.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#080d11">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="visually-hidden" href="#view">Hopp til innholdet</a>
+  <header class="app-header">
+    <div class="bar">
+      <a class="brand" href="#/hjem" aria-label="Tråkk, til forsiden"><span class="word">TRÅKK</span><span class="zstripe" aria-hidden="true"></span></a>
+      <nav class="nav" aria-label="Hovedmeny">
+        <a href="#/hjem" data-nav="hjem">I dag</a>
+        <a href="#/okter" data-nav="okter">Økter</a>
+        <a href="#/plan" data-nav="plan">Plan</a>
+        <a href="#/historikk" data-nav="historikk">Historikk</a>
+        <a href="#/innstillinger" data-nav="innstillinger">Innstillinger</a>
+      </nav>
+      <div class="dev-chips" id="dev-chips" aria-label="Utstyr"></div>
+    </div>
+  </header>
+  <div class="banner" id="banner" role="status" hidden></div>
+  <main class="view" id="view" tabindex="-1"></main>
+  <div id="ride"></div>
+  <dialog id="dlg"></dialog>
+  <dialog id="dlg-cite"></dialog>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <noscript><p style="padding:24px">Tråkk trenger JavaScript. Åpne siden i Chrome.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

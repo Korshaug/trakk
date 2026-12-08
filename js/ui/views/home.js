@@ -1,0 +1,130 @@
+// I dag: dagens økt, utstyr, FTP og uka.
+import { icon, esc } from '../dom.js';
+import { app, navigate } from '../../app.js';
+import { devices } from '../../devices.js';
+import { profileSvg } from '../chart.js';
+import { metricsRow, whyBlock, deviceRows, handleDeviceClick } from './common.js';
+import { todaysSession, nextSession, currentWeek, sessionWorkout } from '../../plan/engine.js';
+import { prepareRide, rampWorkout } from '../../ride.js';
+import { DAGER_KORT, isoDate, addDays, fmtDate, fmtDateTime, fmtDuration, fmtNum, mondayOf, weekday } from '../../util.js';
+import { zoneOf } from '../../workout/model.js';
+import { FAMILIES } from '../../plan/library.js';
+
+export function renderHome(root) {
+  const today = isoDate();
+  const t = todaysSession(app.plan, today);
+  const nxt = !t ? nextSession(app.plan, today) : null;
+  let todayHtml;
+  let todayWorkout = null;
+
+  if (t && t.session.type === 'test') {
+    todayWorkout = rampWorkout();
+    todayHtml = todayCard({ title: 'Ramptest', w: todayWorkout, why: { hvorfor: t.session.hvorfor, valgt: t.session.valgt, kilder: t.session.kilder }, sub: `Dagens økt i planen, uke ${t.week.nr}` });
+  } else if (t) {
+    todayWorkout = sessionWorkout(t.session, app.levels);
+    todayHtml = todayCard({
+      title: todayWorkout.name, w: todayWorkout, sub: `Dagens økt i planen, uke ${t.week.nr}`,
+      why: { hvorfor: FAMILIES[t.session.familie].hvorfor, valgt: t.session.valgt, kilder: t.session.kilder },
+    });
+  } else if (app.plan) {
+    todayHtml = `<div class="panel today">
+      <div class="title">Hviledag</div>
+      <p class="lead">Ingen økt i planen i dag. Hvile er en del av treningen: det er nå kroppen bygger seg opp.</p>
+      ${nxt ? `<p class="muted">Neste økt: <b>${esc(nxt.session.tittel)}</b> ${fmtDate(nxt.session.dato)} (${DAGER_KORT[nxt.session.dag].toLowerCase()}).</p>` : ''}
+      <div class="btn-row"><a class="btn quiet" href="#/okter">Kjør en økt likevel</a><a class="btn quiet" href="#/plan">Se planen</a></div>
+    </div>`;
+  } else {
+    todayHtml = `<div class="panel today">
+      <div class="title">Lag en treningsplan</div>
+      <p class="lead">Assistenten spør om målet ditt, hvor mye tid du har og hva som gjør en økt gøy. Så lager den en periodeplan med ukeplaner og økter du kan kjøre i ERG, og forklarer hvorfor.</p>
+      <div class="btn-row"><a class="btn primary lg" href="#/plan/assistent">Start assistenten</a><a class="btn quiet" href="#/okter">Kjør en enkeltøkt</a></div>
+    </div>`;
+  }
+
+  const ftpAge = app.profile.ftpDato ? Math.round((Date.now() - app.profile.ftpDato) / 86400000) : null;
+  root.innerHTML = `
+  <h1 class="visually-hidden">I dag</h1>
+  <div class="grid-2">
+    <div class="stack">
+      ${todayHtml}
+      ${weekStrip()}
+    </div>
+    <aside class="stack">
+      <section class="panel">
+        <div class="panel-head"><h2 class="h-sec">Utstyr</h2></div>
+        <div id="home-dev">${deviceRows()}</div>
+        ${!navigator.bluetooth ? `<p class="small" style="color:var(--warn)">Denne nettleseren har ikke Web Bluetooth. Åpne appen i Chrome på Macen.</p>` : ''}
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2 class="h-sec">FTP</h2><a class="small" href="#/innstillinger">Endre</a></div>
+        <div class="ftp-big num">${app.profile.ftp}<small>W</small></div>
+        <p class="small muted">${app.profile.ftpKilde === 'rampetest' ? 'Fra ramptest' : app.profile.ftpKilde === 'manuell' ? 'Skrevet inn' : 'Standardverdi, ikke målt'}${ftpAge != null ? ` · ${ftpAge === 0 ? 'i dag' : ftpAge + ' dager siden'}` : ''}${app.profile.vekt ? ` · ${fmtNum(app.profile.ftp / app.profile.vekt, 2)} W/kg` : ''}</p>
+        <div class="btn-row" style="margin-top:var(--s4)"><button class="btn sm" id="ramp-btn">${icon('trend-up', { bold: true, size: 16 })}Ta ramptest</button></div>
+      </section>
+      ${recentRides()}
+    </aside>
+  </div>`;
+
+  root.querySelector('#start-today')?.addEventListener('click', () => {
+    prepareRide(todayWorkout, { planSession: t?.session.id });
+  });
+  root.querySelector('#ramp-btn').addEventListener('click', () => prepareRide(rampWorkout(), {}));
+  root.addEventListener('click', (e) => handleDeviceClick(e, () => { const d = root.querySelector('#home-dev'); if (d) d.innerHTML = deviceRows(); }));
+  const onStatus = () => { const d = root.querySelector('#home-dev'); if (d) d.innerHTML = deviceRows(); };
+  devices.addEventListener('status', onStatus);
+  const timer = setInterval(onStatus, 3000);
+  return () => { devices.removeEventListener('status', onStatus); clearInterval(timer); };
+}
+
+function todayCard({ title, w, why, sub }) {
+  return `<section class="panel today" aria-labelledby="today-title">
+    <div><h2 class="title" id="today-title">${esc(title)}</h2><p class="muted" style="margin-top:var(--s2)">${esc(sub)}</p></div>
+    ${profileSvg(w, { ftp: app.profile.ftp, width: 1000, height: 150, label: `Profil for ${title}` })}
+    ${metricsRow(w)}
+    ${w.description ? `<p class="lead">${esc(w.description)}</p>` : ''}
+    <div class="btn-row"><button class="btn primary lg" id="start-today">${icon('play', { bold: true })}Start økta</button><a class="btn quiet" href="#/okter">Velg en annen økt</a></div>
+    ${whyBlock(why)}
+  </section>`;
+}
+
+function weekStrip() {
+  const mon = mondayOf(isoDate());
+  const week = currentWeek(app.plan);
+  const today = isoDate();
+  if (!week && !app.rides.some((r) => isoDate(new Date(r.startedAt)) >= mon)) return '';
+  const cells = [];
+  for (let d = 0; d < 7; d++) {
+    const date = addDays(mon, d);
+    const s = week?.okter.find((x) => x.dato === date && x.type !== 'mal');
+    const goal = week?.okter.find((x) => x.dato === date && x.type === 'mal');
+    const ridden = app.rides.filter((r) => isoDate(new Date(r.startedAt)) === date);
+    const done = s?.status === 'gjort' || (!s && ridden.length);
+    let bar = 'transparent';
+    let title = '';
+    let min = '';
+    if (s) {
+      const w = s.type === 'okt' ? sessionWorkout(s, app.levels) : null;
+      title = w ? w.name : s.tittel;
+      min = fmtDuration(s.minutter * 60);
+      bar = s.type === 'test' ? 'var(--z5)' : `var(--z${s.slot === 'S3' ? 5 : s.slot === 'S2' ? 3 : 2})`;
+    } else if (goal) { title = goal.tittel; bar = 'var(--z4)'; }
+    else if (ridden.length) { title = ridden[0].workout.name; bar = 'var(--ink-3)'; }
+    cells.push(`<div class="d ${date === today ? 'today' : ''} ${done ? 'done' : ''}">
+      <span class="dn">${DAGER_KORT[d]}</span>
+      ${done ? `<span class="tick">${icon('check', { size: 16, bold: true, label: 'Gjennomført' })}</span>` : ''}
+      <span class="t">${esc(title || (week ? 'Hvile' : ''))}</span>
+      <span class="m">${esc(min)}</span>
+      <span class="bar" style="background:${bar}"></span>
+    </div>`);
+  }
+  return `<section class="panel"><div class="panel-head"><h2 class="h-sec">Denne uka</h2>${week ? `<a class="small" href="#/plan">Uke ${week.nr} i planen</a>` : ''}</div><div class="week-strip">${cells.join('')}</div></section>`;
+}
+
+function recentRides() {
+  const list = app.rides.slice(0, 4);
+  if (!list.length) return `<section class="panel"><div class="panel-head"><h2 class="h-sec">Siste økter</h2></div><p class="muted small">Ingen økter ennå. Etter hver økt lagres en .fit-fil, og den dukker opp her.</p></section>`;
+  return `<section class="panel"><div class="panel-head"><h2 class="h-sec">Siste økter</h2><a class="small" href="#/historikk">Alle</a></div>
+    <div class="list">${list.map((r) => `<a class="row" style="grid-template-columns:1fr auto;text-decoration:none" href="#/okt/${r.id}">
+      <span><span class="nm">${esc(r.workout.name)}</span><br><span class="sub">${esc(fmtDateTime(r.startedAt))}</span></span>
+      <span class="num">${fmtDuration(r.stats?.durationS || 0)}</span></a>`).join('')}</div></section>`;
+}
