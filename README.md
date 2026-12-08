@@ -70,6 +70,7 @@ node --test kjerne.test.mjs       # plan, bibliotek, FTMS-tolking, FIT (dekodes 
 node e2e.mjs                      # hele flyten i Chrome med en etterlignet JetBlack-trener
 node tv.mjs                       # skjermbilder av økt-skjermen i 1080p, 720p og 16:10
 node server.mjs 8080              # kjør appen lokalt på http://localhost:8080/
+node live.mjs                     # røyktest mot den publiserte sida
 ```
 
 Ende-til-ende-testen bruker installert Chrome (`channel: 'chrome'`) og en Web Bluetooth-mock
