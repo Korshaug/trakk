@@ -188,3 +188,96 @@ test('stagnasjon: søvn + stress + tunge bein gir restitusjon først', () => {
   const r2 = diagnose({ sovn: 'god', stress: 'lavt', bein: 'friske', mat: 'ja', syk: 'nei', samme: 'lenge', gjennomfort: 'alle', lyst: 'middels', hvilepuls: 'nei', annen: 'nei' }, [{ id: 'ftp_flat' }]);
   assert.equal(r2[0].id, 'samme_stimulus');
 });
+
+// ---------- Garmin-data via intervals.icu ----------
+const G = await imp('garmin/analyse.js');
+const { lagIcuData } = await import('./garmin-data.mjs');
+const { detectSignals } = await imp('plan/stagnation.js');
+const IDAG = '2026-12-08';
+
+test('idretter: intervals.icu-typer får riktig kategori og norsk navn', () => {
+  assert.equal(G.kategori('VirtualRide'), 'sykkel');
+  assert.equal(G.kategori('Soccer'), 'fotball');
+  assert.equal(G.kategori('TrailRun'), 'lop');
+  assert.equal(G.kategori('Kayaking'), 'annet');
+  assert.equal(G.typeNavn('Soccer'), 'Fotball');
+  assert.equal(G.typeNavn('StandUpPaddling'), 'Stand Up Paddling');
+});
+
+test('sammenslåing: samme økt telles én gang, simulerte og Strava-stubber telles ikke', () => {
+  const t0 = new Date(2026, 11, 7, 18, 0).getTime();
+  const trakk = [
+    { id: 'a1', startedAt: t0, workout: { name: 'Terskel' }, stats: { durationS: 3600, tss: 70, np: 240 }, ftp: 250 },
+    { id: 'a2', startedAt: t0 - 86400000, simulert: true, stats: { durationS: 3600, tss: 60 } },
+  ];
+  const icuAkt = [
+    { id: 'x1', type: 'VirtualRide', start_date_local: '2026-12-07T18:00:00', external_id: 'trakk-a1', moving_time: 3600, icu_training_load: 72 },
+    { id: 'x2', type: 'VirtualRide', start_date_local: '2026-12-07T18:05:00', moving_time: 3500, icu_training_load: 69, source: 'GARMIN_CONNECT' },
+    { id: 'x3', type: 'Soccer', start_date_local: '2026-12-08T18:00:00', moving_time: 5400, icu_training_load: 85, source: 'GARMIN_CONNECT' },
+    { id: 'x4', start_date_local: '2026-12-06T07:00:00', source: 'STRAVA' },
+  ];
+  const all = G.slaSammen(trakk, icuAkt);
+  assert.deepEqual(all.map((a) => a.id), ['t-a1', 'i-x3']);
+  assert.equal(all[1].kat, 'fotball');
+  assert.equal(all[1].dato, '2026-12-08');
+  assert.equal(all[1].kilde, 'Garmin');
+});
+
+test('form: jevn belastning gir CTL ≈ belastningen og form ≈ 0; hvileuke gir positiv form', () => {
+  const akts = [];
+  for (let i = 300; i >= 0; i--) akts.push({ dato: addD(IDAG, -i), last: i < 7 ? 0 : 50 });
+  const k = G.formKurve(akts, { fra: addD(IDAG, -30), til: IDAG });
+  const dagFoer = k.find((p) => p.dato === addD(IDAG, -7));
+  assert.ok(Math.abs(dagFoer.ctl - 50) < 1, `CTL ${dagFoer.ctl}`);
+  assert.ok(Math.abs(dagFoer.tsb) < 1, `TSB ${dagFoer.tsb}`);
+  assert.ok(k[k.length - 1].tsb > 15, `TSB etter hvileuke ${k[k.length - 1].tsb}`);
+  assert.equal(k[0].dato, addD(IDAG, -30));
+});
+
+test('helse: lav HRV og høy hvilepuls siste uke gir status og råd om å ta det rolig', () => {
+  const { well } = lagIcuData(IDAG, { scenario: 'rolig' });
+  const hrv = G.trend(well, 'hrv', { idag: IDAG });
+  const rhr = G.trend(well, 'restingHR', { idag: IDAG });
+  const sovn = G.trend(well, 'sleepSecs', { idag: IDAG });
+  assert.equal(hrv.status, 'lav');
+  assert.equal(rhr.status, 'hoy');
+  assert.ok(sovn.snitt7 < 7, `søvn ${sovn.snitt7}`);
+  const d = G.dagsform({ hrv, hvilepuls: rhr, sovn, idag: IDAG });
+  assert.equal(d.niva, 'rolig');
+  assert.ok(d.kilder.includes('kiviniemi2007'));
+  const klar = lagIcuData(IDAG, { scenario: 'klar' }).well;
+  const d2 = G.dagsform({ hrv: G.trend(klar, 'hrv', { idag: IDAG }), hvilepuls: G.trend(klar, 'restingHR', { idag: IDAG }), sovn: G.trend(klar, 'sleepSecs', { idag: IDAG }), idag: IDAG });
+  assert.equal(d2.niva, 'klar');
+  assert.equal(G.dagsform({}), null);
+  // for lite data: ingen status
+  assert.equal(G.trend(well.slice(-10), 'hrv', { idag: IDAG }).status, null);
+});
+
+test('intensitet: effektsoner og pulssoner deles i tre soner', () => {
+  assert.deepEqual(G.treSoner({ icu_zone_times: [{ id: 'Z1', secs: 10 }, { id: 'Z2', secs: 20 }, { id: 'Z3', secs: 5 }, { id: 'Z4', secs: 5 }, { id: 'Z5', secs: 3 }, { id: 'Z7', secs: 1 }, { id: 'SS', secs: 99 }] }), [30, 10, 4]);
+  assert.deepEqual(G.treSoner({ icu_hr_zone_times: [100, 100, 50, 50, 20, 5, 5] }), [200, 100, 30]);
+  assert.equal(G.treSoner({}), null);
+  assert.deepEqual(G.treSonerFraWatt([{ power: 100 }, { power: 200 }, { power: 300 }, { power: 0 }], 250), [1, 1, 1]);
+});
+
+test('eFTP-forslag bare ved minst 3 % avvik og fersk økt', () => {
+  const a = [{ kat: 'sykkel', dato: addD(IDAG, -2), eftp: 262 }];
+  assert.equal(G.eftpForslag(a, 255, IDAG), null);
+  assert.equal(G.eftpForslag(a, 250, IDAG).eftp, 262);
+  assert.equal(G.eftpForslag([{ kat: 'sykkel', dato: addD(IDAG, -30), eftp: 300 }], 250, IDAG), null);
+});
+
+test('Garmin-tegn løfter restitusjon i stagnasjonshjelperen', () => {
+  const { acts, well } = lagIcuData(IDAG, { scenario: 'rolig' });
+  const akts = G.slaSammen([], acts);
+  const kurve = G.formKurve(akts, { fra: addD(IDAG, -120), til: IDAG, helse: well });
+  const sig = G.helseSignaler({ akts, kurve, hrv: G.trend(well, 'hrv', { idag: IDAG }), hvilepuls: G.trend(well, 'restingHR', { idag: IDAG }), sovn: G.trend(well, 'sleepSecs', { idag: IDAG }), idag: IDAG });
+  assert.ok(sig.some((s) => s.id === 'hrv_lav') && sig.some((s) => s.id === 'hvilepuls_hoy'));
+  const r = diagnose({ sovn: 'god', stress: 'lavt', bein: 'friske', mat: 'ja', syk: 'nei', samme: 'middels', gjennomfort: 'alle', lyst: 'middels', hvilepuls: 'vetikke', annen: 'nei' }, [...detectSignals({}), ...sig]);
+  assert.equal(r[0].id, 'restitusjon');
+  const uker = G.ukevolum(akts, { uker: 8, idag: IDAG });
+  assert.equal(uker.length, 8);
+  assert.ok(uker.some((u) => u.sek.fotball > 0));
+});
+
+function addD(s, n) { const [y, m, d] = s.split('-').map(Number); const x = new Date(y, m - 1, d); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }

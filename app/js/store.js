@@ -1,7 +1,8 @@
-// Lagring i nettleseren (IndexedDB). Alt blir på Macen – ingenting sendes noe sted.
+// Lagring i nettleseren (IndexedDB). Alt blir på Macen. Det eneste som sendes ut, er det du selv
+// slår på: henting fra og opplasting til intervals.icu (js/garmin/icu.js).
 
 const DB_NAME = 'trakk';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 let dbp = null;
 
 function open() {
@@ -13,6 +14,9 @@ function open() {
       if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
       if (!db.objectStoreNames.contains('rides')) db.createObjectStore('rides', { keyPath: 'id' }).createIndex('startedAt', 'startedAt');
       if (!db.objectStoreNames.contains('workouts')) db.createObjectStore('workouts', { keyPath: 'id' });
+      // v2: data fra Garmin via intervals.icu
+      if (!db.objectStoreNames.contains('akt')) db.createObjectStore('akt', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('helse')) db.createObjectStore('helse', { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -64,6 +68,17 @@ export const workouts = {
   del(id) { return tx('workouts', 'readwrite', (s) => { s.delete(id); }); },
   async list() { return (await tx('workouts', 'readonly', (s) => reqP(s.getAll()))).sort((a, b) => (b.importert || 0) - (a.importert || 0)); },
 };
+
+/** Lager med nøkkel i posten: aktiviteter (id) og helsedata (dato, ÅÅÅÅ-MM-DD). */
+function keyed(name) {
+  return {
+    putMany(list) { return tx(name, 'readwrite', (s) => { for (const x of list) s.put(x); }); },
+    all() { return tx(name, 'readonly', (s) => reqP(s.getAll())); },
+    clear() { return tx(name, 'readwrite', (s) => { s.clear(); }); },
+  };
+}
+export const akt = keyed('akt');
+export const helse = keyed('helse');
 
 export async function clearAll() {
   const db = await open();

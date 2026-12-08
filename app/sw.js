@@ -1,5 +1,5 @@
 // Tråkk service worker: nett først, cache som reserve (appen virker selv om nettet faller ut midt i en økt).
-const CACHE = 'trakk-v3';
+const CACHE = 'trakk-v4';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {

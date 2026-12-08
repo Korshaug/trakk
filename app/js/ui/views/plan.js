@@ -5,6 +5,8 @@ import { MAL, LIKER, MISLIKER, MODELL, FASE_NAVN, generatePlan, sessionWorkout, 
 import { FAMILIES, SYSTEM_NAVN } from '../../plan/library.js';
 import { initialLevels } from '../../plan/progress.js';
 import { detectSignals, QUESTIONS, diagnose } from '../../plan/stagnation.js';
+import { icu } from '../../garmin/icu.js';
+import { hentAnalyse } from '../../garmin/data.js';
 import { whyBlock } from './common.js';
 import { profileSvg } from '../chart.js';
 import { prepareRide, rampWorkout } from '../../ride.js';
@@ -425,17 +427,25 @@ function validate(step, a) {
 // ================= stagnasjon =================
 
 let stagAnswers = {};
-export function renderStagnation(root) {
-  const signals = detectSignals({ rides: [...app.rides].reverse(), ftpHistory: app.ftpHistory, levelHistory: app.levelHistory, plan: app.plan });
+export async function renderStagnation(root) {
+  const garmin = await hentAnalyse();
+  const signals = [...detectSignals({ rides: [...app.rides].reverse(), ftpHistory: app.ftpHistory, levelHistory: app.levelHistory, plan: app.plan }), ...garmin.signaler];
+  // Fyll ut søvn og hvilepuls fra Garmin når det finnes data. Svarene kan endres.
+  const fraGarmin = [];
+  const sv = garmin.helsemaal.sleepSecs;
+  if (icu.tilkoblet && sv?.snitt7 != null && !stagAnswers.sovn) { stagAnswers.sovn = sv.snitt7 >= 7.5 ? 'god' : sv.snitt7 >= 6.5 ? 'middels' : 'lite'; fraGarmin.push('søvn'); }
+  const hp = garmin.helsemaal.restingHR;
+  if (icu.tilkoblet && hp?.status && !stagAnswers.hvilepuls) { stagAnswers.hvilepuls = hp.status === 'hoy' ? 'ja' : 'nei'; fraGarmin.push('hvilepuls'); }
   const draw = (result = null) => {
     root.innerHTML = `
     <div class="wizard">
       <a class="small" href="#/plan">${icon('arrow-left', { size: 14 }).replace('class="ico ', 'style="display:inline;vertical-align:-2px" class="ico ')} Tilbake til planen</a>
       <h1 class="h-page" style="margin-top:var(--s3)">Hvorfor står jeg stille?</h1>
-      <p class="lead" style="margin-top:var(--s3)">Svar på noen spørsmål, så finner assistenten de mest sannsynlige årsakene og hva du kan gjøre. Full analyse med belastning, effektkurve, HRV, hvilepuls og søvn kommer når koblingen til intervals.icu er på plass.</p>
+      <p class="lead" style="margin-top:var(--s3)">Svar på noen spørsmål, så finner assistenten de mest sannsynlige årsakene og hva du kan gjøre. ${icu.tilkoblet ? 'Appen ser også på belastning, HRV, hvilepuls og søvn fra Garmin.' : 'Kobler du til Garmin under <a href="#/form">Form</a>, ser appen også på belastning, HRV, hvilepuls og søvn.'}</p>
       <section class="panel" style="margin:var(--s5) 0">
         <h2 class="h-sec">Det appen ser i historikken</h2>
         ${signals.length ? `<ul class="prose" style="padding-left:1.2em;margin:var(--s3) 0 0">${signals.map((s) => `<li>${esc(s.tekst)}</li>`).join('')}</ul>` : `<p class="prose" style="margin-top:var(--s2)">Ingen tydelige tegn ennå. Appen trenger noen uker med økter og tilbakemeldinger, og helst to ramptester.</p>`}
+        ${fraGarmin.length ? `<p class="small muted" style="margin-top:var(--s3)">Svarene om ${fraGarmin.join(' og ')} er fylt ut fra Garmin. Endre dem hvis de ikke stemmer.</p>` : ''}
       </section>
       <form id="stag-form">
         ${QUESTIONS.map((q) => `<fieldset style="margin-bottom:var(--s5)"><legend class="q">${esc(q.sporsmal)}</legend><div class="choices">${q.valg.map(([v, t]) => radio(q.id, v, stagAnswers[q.id] === v, t)).join('')}</div></fieldset>`).join('')}
@@ -458,7 +468,7 @@ export function renderStagnation(root) {
         <ul class="prose" style="padding-left:1.2em;margin:0">${c.tiltak.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
         ${c.handling ? `<div class="btn-row" style="margin-top:var(--s2)">${actionBtn(c.handling)}</div>` : ''}
         ${citeList(c.kilder)}
-      </div>`).join('') : `<div class="panel" style="margin-top:var(--s4)"><p class="prose">Svarene peker ikke mot én klar årsak. Fortsett planen, gi tilbakemelding etter hver økt, og ta en ny ramptest om to til tre uker. Når intervals.icu er koblet til, kan appen se på belastning og hvilepuls over tid.</p></div>`}
+      </div>`).join('') : `<div class="panel" style="margin-top:var(--s4)"><p class="prose">Svarene peker ikke mot én klar årsak. Fortsett planen, gi tilbakemelding etter hver økt, og ta en ny ramptest om to til tre uker. ${icu.tilkoblet ? '' : 'Når intervals.icu er koblet til, kan appen se på belastning og hvilepuls over tid.'}</p></div>`}
     </section>`;
     draw(html);
     root.querySelector('#stag-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

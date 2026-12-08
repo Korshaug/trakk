@@ -33,7 +33,8 @@ A rule engine (no AI in v1) that picks sessions from the rider's own answers abo
 ## Capabilities and Constraints
 
 v1: connect trainer + HR; ERG workouts with auto targets; big TV display (watt, puls, kadens, intervall, tid igjen); pause/resume, next/previous interval; .fit per ride + history list; .zwo import; built-in ramp test with FTP suggestion + manual FTP; plan assistant (rule engine) with questions (goal, date, hours, days, experience, FTP, other training, fun likes/dislikes), period plan with peak at target date, week plans, ERG workouts, explanation + source per session and plan step, progression from post-ride feedback, stagnation helper.
-Later: intervals.icu (push plan, fetch today's workout, upload rides, fetch load and power curve), Garmin recovery data via intervals.icu (HRV, resting HR, sleep, Body Battery), optional AI.
+Garmin via intervals.icu (2026-12-08): the rider pastes an intervals.icu API key; the app fetches all activities (football, running, outdoor rides, gym) and wellness (HRV, resting HR, sleep, weight, VO2max, steps), shows fitness/fatigue/form, weekly hours per sport, intensity distribution, health trends against his own normal range, a daily readiness verdict with sources, and an eFTP suggestion; the stagnation helper uses the same signals. Finished Tråkk rides are uploaded to intervals.icu (toggle, on by default).
+Later: push plan and fetch today's workout from intervals.icu, power curve, optional AI.
 Virtual gearing (Zwift Cog) is not needed. All app text in Norwegian (bokmål).
 
 ## Brand Commitments
@@ -49,7 +50,7 @@ Peer-reviewed sources verified 2026-12-08 (listed in js/plan/sources.js with DOI
 1. The ride screen is read in one glance from 3 m: size and contrast before anything else.
 2. Every plan decision is explainable: a short reason and a real source, honest about weak evidence.
 3. Fun is a planning input, not decoration: likes and dislikes change which sessions are picked.
-4. The rider owns the data: files go to his folder; nothing leaves the machine in v1.
+4. The rider owns the data: files go to his folder; nothing leaves the machine except to intervals.icu, and only after he connects it with his own key.
 5. Never lose a ride: recording survives dropouts, reconnects and crashes.
 
 ## Accessibility & Inclusion

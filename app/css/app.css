@@ -519,6 +519,77 @@ dialog .dlg-foot { padding: var(--s4) var(--s5); border-top: 1px solid var(--lin
 .ride.landscape .r-bottom { background: color-mix(in oklch, var(--bg) 94%, transparent); }
 .ride.landscape .r-chart { background: color-mix(in oklch, var(--bg) 80%, transparent); }
 
+/* ---------- form (Garmin via intervals.icu) ---------- */
+.sync-box { display: grid; justify-items: end; gap: var(--s2); text-align: right; }
+.setup-steps { margin: var(--s4) 0 var(--s5); padding-left: 1.4em; display: grid; gap: var(--s2); color: var(--ink-2); max-width: 70ch; }
+.setup-steps b { color: var(--ink); }
+.field.grow { flex: 1; min-width: 220px; }
+.df { border-top: 4px solid var(--ok); }
+.df.df-forsiktig { border-top-color: var(--warn); }
+.df.df-rolig { border-top-color: var(--bad); }
+.df-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s4); align-items: start; }
+.df-head > .ico { color: var(--ok); margin-top: 2px; }
+.df-forsiktig .df-head > .ico { color: var(--warn); }
+.df-rolig .df-head > .ico { color: var(--bad); }
+.df-title { font-size: 34px; font-weight: 750; line-height: 1.1; font-stretch: 100%; margin-bottom: var(--s2); }
+.df-mini .df-title { font-size: 22px; margin-bottom: 0; }
+.df-list { list-style: none; margin: var(--s5) 0 0; padding: 0; display: grid; gap: var(--s3); }
+.df-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--s3); align-items: start; color: var(--ink-2); }
+.df-list li .ico { margin-top: 3px; }
+.df-list li.minus .ico { color: var(--warn); }
+.df-list li.pluss .ico { color: var(--ok); }
+.stat .label .sw, .tid-legend .sw { display: inline-block; vertical-align: 2px; margin-right: 6px; }
+.sw.ln { width: 18px; height: 0; border-top: 2px solid var(--ink); }
+.sw.ln.dash { border-top: 2px dashed var(--ink-3); }
+.sw.area { width: 12px; height: 10px; background: color-mix(in oklch, var(--ink) 22%, transparent); border-top: 2px solid var(--ink); vertical-align: 0; }
+.sw.g1 { width: 10px; height: 10px; background: var(--ink); }
+.sw.g2 { width: 10px; height: 10px; background: var(--ink-3); }
+.sw.g3 { width: 10px; height: 10px; background: color-mix(in oklch, var(--ink-3) 30%, transparent); outline: 1px solid var(--ink-3); outline-offset: -1px; }
+.fchart { position: relative; margin-top: var(--s5); margin-left: 40px; }
+.fchart.tsb { margin-top: var(--s3); }
+.fchart > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fchart .grid { stroke: var(--line); stroke-width: 1; }
+.fchart .zero { stroke: var(--line-2); stroke-width: 1; }
+.fchart .ln-ctl { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.fchart .ln-atl { fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 5 4; stroke-linejoin: round; }
+.fchart .ln-tsb { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.fchart .ar-tsb { fill: color-mix(in oklch, var(--ink) 12%, transparent); }
+.fchart .risk { fill: color-mix(in oklch, var(--bad) 12%, transparent); }
+.fchart .g1 { fill: var(--ink); }
+.fchart .g2 { fill: var(--ink-3); }
+.vchart .g3 { fill: color-mix(in oklch, var(--ink-3) 30%, transparent); stroke: var(--ink-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.fchart .yl { position: absolute; left: -40px; width: 32px; text-align: right; transform: translateY(-50%); font-size: 12px; line-height: 1; color: var(--ink-3); pointer-events: none; }
+.fchart .xl { position: absolute; top: 100%; transform: translateX(-50%); margin-top: 6px; font-size: 12px; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+.fchart .el { position: absolute; right: 0; transform: translateY(-120%); padding: 0 4px; background: var(--bg-2); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); pointer-events: none; }
+.fchart .el.muted { color: var(--ink-3); }
+.fchart .band-l { position: absolute; left: var(--s2); transform: translateY(4px); color: var(--bad); font-weight: 600; font-size: 12px; pointer-events: none; }
+.fchart .xh { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-3); pointer-events: none; }
+.fchart .dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg-2); pointer-events: none; }
+.fchart .dot.hollow { background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--ink-3), 0 0 0 2px var(--bg-2); }
+.ctip { position: absolute; top: 0; z-index: 3; pointer-events: none; background: var(--bg-4); border: 1px solid var(--line-2); padding: var(--s2) var(--s3); font-size: 13px; line-height: 1.45; white-space: nowrap; box-shadow: 0 8px 24px oklch(0 0 0 / 0.35); }
+.htiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+.htile { background: var(--bg); padding: var(--s3) var(--s4) var(--s4); display: grid; gap: 2px; align-content: start; min-width: 0; }
+.htile .v { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.htile .v small { font-size: 13px; color: var(--ink-3); font-weight: 600; margin-left: 4px; }
+.htile .sub { font-size: 12px; color: var(--ink-3); }
+.chip-st { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 700; margin-top: 2px; }
+.chip-st.ok { color: var(--ok); }
+.chip-st.warn { color: var(--warn); }
+.spark-wrap { position: relative; margin-top: var(--s2); }
+.spark { display: block; width: 100%; height: 44px; overflow: visible; }
+.spark .band { fill: var(--bg-4); }
+.spark .sp-day { fill: none; stroke: var(--ink-3); stroke-width: 1; opacity: 0.8; }
+.spark .sp-avg { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.spark-wrap .ctip { top: auto; bottom: 100%; margin-bottom: 4px; }
+.dist-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 96px; gap: var(--s4); align-items: center; }
+.dist-row .nm { font-weight: 650; font-size: 15px; }
+.dist-row .sub { font-size: 12px; color: var(--ink-3); font-weight: 400; }
+.dist-row > .num { text-align: right; color: var(--ink-2); }
+details.tbl { margin-top: var(--s4); }
+details.tbl summary { cursor: pointer; color: var(--ink-3); font-size: 14px; width: max-content; }
+details.tbl summary:hover { color: var(--ink); }
+details.tbl table { margin-top: var(--s3); }
+
 /* ---------- smale skjermer ---------- */
 @media (max-width: 1100px) {
   .grid-2, .lib { grid-template-columns: 1fr; }
@@ -554,6 +625,10 @@ dialog .dlg-foot { padding: var(--s4) var(--s5); border-top: 1px solid var(--lin
   .week-strip .d .t, .week-strip .d .m { display: none; }
   .r-main { grid-template-columns: 1fr 1fr; }
   .r-cell.power { grid-column: 1 / -1; grid-row: auto; }
+  .dist-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .dist-row .tid-bar { grid-column: 1 / -1; order: 3; }
+  .df-title { font-size: 28px; }
+  .sync-box { justify-items: start; text-align: left; }
 }
 
 @media (prefers-reduced-motion: reduce) {
