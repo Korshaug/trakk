@@ -29,7 +29,9 @@ for (const [w, h, mode] of [[1920, 1080, 'tall'], [1920, 1080, 'landskap'], [128
   await page.waitForTimeout(3500);
   await page.screenshot({ path: `${OUT}/tv-${w}x${h}-${mode}.png` });
   const over = await page.evaluate(() => [...document.querySelectorAll('.r-val, .r-foot, .r-step .nm, .r-btn')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map((e) => (e.id || e.className) + ' ' + e.scrollWidth + '/' + e.clientWidth + ' ' + e.scrollHeight + '/' + e.clientHeight));
-  console.log(`${w}x${h} ${mode}: overflow=${JSON.stringify(over)} feil=${errs.length}`, errs.slice(0, 3));
+  const knapp = await page.locator('#r-view span').textContent();
+  if (knapp !== (mode === 'landskap' ? 'Tall' : 'Landskap')) errs.push('visningsknappen sier «' + knapp + '»');
+  console.log(`${w}x${h} ${mode}: knapp=${knapp} overflow=${JSON.stringify(over)} feil=${errs.length}`, errs.slice(0, 3));
   await ctx.close();
 }
 await browser.close(); server.close();
