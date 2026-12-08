@@ -1,0 +1,6 @@
+node_modules/
+tester/skjermbilder/
+.impeccable/review/
+.impeccable/hook.cache.json
+*.fit
+app/.impeccable/

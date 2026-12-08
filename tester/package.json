@@ -1,0 +1,16 @@
+{
+  "name": "trakk-tester",
+  "private": true,
+  "type": "module",
+  "description": "Tester for Tråkk",
+  "scripts": {
+    "test": "node --test kjerne.test.mjs",
+    "e2e": "node e2e.mjs",
+    "tv": "node tv.mjs",
+    "start": "node server.mjs 8080"
+  },
+  "devDependencies": {
+    "@garmin/fitsdk": "^21.223.0",
+    "playwright-core": "^1.65.2"
+  }
+}

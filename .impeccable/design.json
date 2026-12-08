@@ -1,0 +1,540 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T21:11:33.525Z",
+  "title": "Design System: Tråkk",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "oklch(0.155 0.012 250)",
+        "cssVar": "--bg",
+        "tonalRamp": [
+          "oklch(0.150 0.012 250)",
+          "oklch(0.264 0.012 250)",
+          "oklch(0.379 0.012 250)",
+          "oklch(0.493 0.012 250)",
+          "oklch(0.607 0.012 250)",
+          "oklch(0.721 0.012 250)",
+          "oklch(0.836 0.012 250)",
+          "oklch(0.950 0.012 250)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "oklch(0.19 0.014 250)",
+        "cssVar": "--bg-2",
+        "tonalRamp": [
+          "oklch(0.150 0.014 250)",
+          "oklch(0.264 0.014 250)",
+          "oklch(0.379 0.014 250)",
+          "oklch(0.493 0.014 250)",
+          "oklch(0.607 0.014 250)",
+          "oklch(0.721 0.014 250)",
+          "oklch(0.836 0.014 250)",
+          "oklch(0.950 0.014 250)"
+        ]
+      },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "canonical": "oklch(0.235 0.016 250)",
+        "cssVar": "--bg-3",
+        "tonalRamp": [
+          "oklch(0.150 0.016 250)",
+          "oklch(0.264 0.016 250)",
+          "oklch(0.379 0.016 250)",
+          "oklch(0.493 0.016 250)",
+          "oklch(0.607 0.016 250)",
+          "oklch(0.721 0.016 250)",
+          "oklch(0.836 0.016 250)",
+          "oklch(0.950 0.016 250)"
+        ]
+      },
+      "surface-high": {
+        "role": "neutral",
+        "displayName": "High",
+        "canonical": "oklch(0.28 0.018 250)",
+        "cssVar": "--bg-4",
+        "tonalRamp": [
+          "oklch(0.150 0.018 250)",
+          "oklch(0.264 0.018 250)",
+          "oklch(0.379 0.018 250)",
+          "oklch(0.493 0.018 250)",
+          "oklch(0.607 0.018 250)",
+          "oklch(0.721 0.018 250)",
+          "oklch(0.836 0.018 250)",
+          "oklch(0.950 0.018 250)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(0.31 0.016 250)",
+        "cssVar": "--line",
+        "tonalRamp": [
+          "oklch(0.150 0.016 250)",
+          "oklch(0.264 0.016 250)",
+          "oklch(0.379 0.016 250)",
+          "oklch(0.493 0.016 250)",
+          "oklch(0.607 0.016 250)",
+          "oklch(0.721 0.016 250)",
+          "oklch(0.836 0.016 250)",
+          "oklch(0.950 0.016 250)"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "oklch(0.42 0.02 250)",
+        "cssVar": "--line-2",
+        "tonalRamp": [
+          "oklch(0.150 0.02 250)",
+          "oklch(0.264 0.02 250)",
+          "oklch(0.379 0.02 250)",
+          "oklch(0.493 0.02 250)",
+          "oklch(0.607 0.02 250)",
+          "oklch(0.721 0.02 250)",
+          "oklch(0.836 0.02 250)",
+          "oklch(0.950 0.02 250)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Cockpit White",
+        "canonical": "oklch(0.97 0.004 250)",
+        "cssVar": "--ink",
+        "tonalRamp": [
+          "oklch(0.150 0.004 250)",
+          "oklch(0.264 0.004 250)",
+          "oklch(0.379 0.004 250)",
+          "oklch(0.493 0.004 250)",
+          "oklch(0.607 0.004 250)",
+          "oklch(0.721 0.004 250)",
+          "oklch(0.836 0.004 250)",
+          "oklch(0.950 0.004 250)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "oklch(0.85 0.01 250)",
+        "cssVar": "--ink-2",
+        "tonalRamp": [
+          "oklch(0.150 0.01 250)",
+          "oklch(0.264 0.01 250)",
+          "oklch(0.379 0.01 250)",
+          "oklch(0.493 0.01 250)",
+          "oklch(0.607 0.01 250)",
+          "oklch(0.721 0.01 250)",
+          "oklch(0.836 0.01 250)",
+          "oklch(0.950 0.01 250)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "oklch(0.72 0.014 250)",
+        "cssVar": "--ink-3",
+        "tonalRamp": [
+          "oklch(0.150 0.014 250)",
+          "oklch(0.264 0.014 250)",
+          "oklch(0.379 0.014 250)",
+          "oklch(0.493 0.014 250)",
+          "oklch(0.607 0.014 250)",
+          "oklch(0.721 0.014 250)",
+          "oklch(0.836 0.014 250)",
+          "oklch(0.950 0.014 250)"
+        ]
+      },
+      "zone-1-recovery": {
+        "role": "secondary",
+        "displayName": "Recovery Slate (Z1)",
+        "canonical": "oklch(0.56 0.012 250)",
+        "cssVar": "--z1",
+        "tonalRamp": [
+          "oklch(0.150 0.012 250)",
+          "oklch(0.264 0.012 250)",
+          "oklch(0.379 0.012 250)",
+          "oklch(0.493 0.012 250)",
+          "oklch(0.607 0.012 250)",
+          "oklch(0.721 0.012 250)",
+          "oklch(0.836 0.012 250)",
+          "oklch(0.950 0.012 250)"
+        ]
+      },
+      "zone-2-endurance": {
+        "role": "secondary",
+        "displayName": "Endurance Blue (Z2)",
+        "canonical": "oklch(0.72 0.13 238)",
+        "cssVar": "--z2",
+        "tonalRamp": [
+          "oklch(0.150 0.13 238)",
+          "oklch(0.264 0.13 238)",
+          "oklch(0.379 0.13 238)",
+          "oklch(0.493 0.13 238)",
+          "oklch(0.607 0.13 238)",
+          "oklch(0.721 0.13 238)",
+          "oklch(0.836 0.13 238)",
+          "oklch(0.950 0.13 238)"
+        ]
+      },
+      "zone-3-tempo": {
+        "role": "secondary",
+        "displayName": "Tempo Green (Z3)",
+        "canonical": "oklch(0.79 0.16 152)",
+        "cssVar": "--z3",
+        "tonalRamp": [
+          "oklch(0.150 0.16 152)",
+          "oklch(0.264 0.16 152)",
+          "oklch(0.379 0.16 152)",
+          "oklch(0.493 0.16 152)",
+          "oklch(0.607 0.16 152)",
+          "oklch(0.721 0.16 152)",
+          "oklch(0.836 0.16 152)",
+          "oklch(0.950 0.16 152)"
+        ]
+      },
+      "zone-4-threshold": {
+        "role": "secondary",
+        "displayName": "Threshold Yellow (Z4)",
+        "canonical": "oklch(0.87 0.16 96)",
+        "cssVar": "--z4",
+        "tonalRamp": [
+          "oklch(0.150 0.16 96)",
+          "oklch(0.264 0.16 96)",
+          "oklch(0.379 0.16 96)",
+          "oklch(0.493 0.16 96)",
+          "oklch(0.607 0.16 96)",
+          "oklch(0.721 0.16 96)",
+          "oklch(0.836 0.16 96)",
+          "oklch(0.950 0.16 96)"
+        ]
+      },
+      "zone-5-vo2max": {
+        "role": "secondary",
+        "displayName": "VO2 Orange (Z5)",
+        "canonical": "oklch(0.74 0.17 50)",
+        "cssVar": "--z5",
+        "tonalRamp": [
+          "oklch(0.150 0.17 50)",
+          "oklch(0.264 0.17 50)",
+          "oklch(0.379 0.17 50)",
+          "oklch(0.493 0.17 50)",
+          "oklch(0.607 0.17 50)",
+          "oklch(0.721 0.17 50)",
+          "oklch(0.836 0.17 50)",
+          "oklch(0.950 0.17 50)"
+        ]
+      },
+      "zone-6-anaerobic": {
+        "role": "secondary",
+        "displayName": "Anaerobic Red (Z6)",
+        "canonical": "oklch(0.58 0.2 22)",
+        "cssVar": "--z6",
+        "tonalRamp": [
+          "oklch(0.150 0.2 22)",
+          "oklch(0.264 0.2 22)",
+          "oklch(0.379 0.2 22)",
+          "oklch(0.493 0.2 22)",
+          "oklch(0.607 0.2 22)",
+          "oklch(0.721 0.2 22)",
+          "oklch(0.836 0.2 22)",
+          "oklch(0.950 0.2 22)"
+        ]
+      },
+      "zone-7-neuromuscular": {
+        "role": "secondary",
+        "displayName": "Neuromuscular Magenta (Z7)",
+        "canonical": "oklch(0.66 0.19 330)",
+        "cssVar": "--z7",
+        "tonalRamp": [
+          "oklch(0.150 0.19 330)",
+          "oklch(0.264 0.19 330)",
+          "oklch(0.379 0.19 330)",
+          "oklch(0.493 0.19 330)",
+          "oklch(0.607 0.19 330)",
+          "oklch(0.721 0.19 330)",
+          "oklch(0.836 0.19 330)",
+          "oklch(0.950 0.19 330)"
+        ]
+      },
+      "status-ok": {
+        "role": "tertiary",
+        "displayName": "Status Green",
+        "canonical": "oklch(0.8 0.15 152)",
+        "cssVar": "--ok",
+        "tonalRamp": [
+          "oklch(0.150 0.15 152)",
+          "oklch(0.264 0.15 152)",
+          "oklch(0.379 0.15 152)",
+          "oklch(0.493 0.15 152)",
+          "oklch(0.607 0.15 152)",
+          "oklch(0.721 0.15 152)",
+          "oklch(0.836 0.15 152)",
+          "oklch(0.950 0.15 152)"
+        ]
+      },
+      "status-warn": {
+        "role": "tertiary",
+        "displayName": "Status Amber",
+        "canonical": "oklch(0.86 0.15 90)",
+        "cssVar": "--warn",
+        "tonalRamp": [
+          "oklch(0.150 0.15 90)",
+          "oklch(0.264 0.15 90)",
+          "oklch(0.379 0.15 90)",
+          "oklch(0.493 0.15 90)",
+          "oklch(0.607 0.15 90)",
+          "oklch(0.721 0.15 90)",
+          "oklch(0.836 0.15 90)",
+          "oklch(0.950 0.15 90)"
+        ]
+      },
+      "status-bad": {
+        "role": "tertiary",
+        "displayName": "Status Red",
+        "canonical": "oklch(0.7 0.19 28)",
+        "cssVar": "--bad",
+        "tonalRamp": [
+          "oklch(0.150 0.19 28)",
+          "oklch(0.264 0.19 28)",
+          "oklch(0.379 0.19 28)",
+          "oklch(0.493 0.19 28)",
+          "oklch(0.607 0.19 28)",
+          "oklch(0.721 0.19 28)",
+          "oklch(0.836 0.19 28)",
+          "oklch(0.950 0.19 28)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Live ride values; condensed, sized by container units to fill each ride tile."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "TRÅKK in the header, wide, over a 3px zone stripe."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Today's session title (32px under 760px)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and section headings."
+      },
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "Desk metric and stat values; single big figures go to 56px at wdth 90."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, 68-70ch max for leads and prose."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase, Ink Muted; names the value beneath it on tiles and heads table columns. Never an eyebrow."
+      }
+    },
+    "shadows": [
+      {
+        "name": "on-target-frame",
+        "value": "inset 0 0 0 calc(var(--unit) * 0.4) var(--ink)",
+        "purpose": "Watt tile while power is within ±5 % of target."
+      },
+      {
+        "name": "today-frame",
+        "value": "inset 0 0 0 1px var(--ink)",
+        "purpose": "Current day in the week strip."
+      },
+      {
+        "name": "field-focus",
+        "value": "0 0 0 1px var(--ink)",
+        "purpose": "Doubles the white border of a focused input."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Press feedback, toggles, dialog and toast entrances, comparison-bar marker."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Declared for on-screen movement between states."
+      },
+      {
+        "name": "state-colour",
+        "value": "160ms ease",
+        "purpose": "Hover and state colour changes."
+      },
+      {
+        "name": "press",
+        "value": "transform scale(0.97) 120ms ease-out",
+        "purpose": "Buttons, chips and choices on :active; 0.94 for icon buttons, 0.96 for ride buttons. Disabled under reduced motion."
+      },
+      {
+        "name": "ride-marker",
+        "value": "left 400ms ease-out",
+        "purpose": "Live power marker on the watt comparison bar."
+      },
+      {
+        "name": "dialog-in",
+        "value": "200ms ease-out, from opacity 0 translateY(8px) scale(0.98)",
+        "purpose": "Dialog entrance; removed under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "single-column",
+        "value": "1100px"
+      },
+      {
+        "name": "mobile",
+        "value": "760px"
+      }
+    ],
+    "rideUnit": {
+      "value": "min(1vh, 0.5625vw)",
+      "purpose": "All ride-screen chrome is sized in this 16:9 unit; numerals use cqh/cqw inside each tile (container-type: size)."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "White rectangular fill; the one main action on a view (start ride, save).",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.86,15.86,0,0,0,72.12,230a16,16,0,0,0,16.2-.3L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z\"/></svg>Start økta</button>",
+      "css": ".ds-btn-primary { font-family: Saira, ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 24px; border: 1px solid var(--ink, oklch(0.97 0.004 250)); border-radius: 0; background: transparent; color: var(--ink, oklch(0.97 0.004 250)); font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1); background: var(--ink, oklch(0.97 0.004 250)); color: var(--bg, oklch(0.155 0.012 250)); } .ds-btn-primary:hover { background: var(--ink-2, oklch(0.85 0.01 250)); border-color: var(--ink-2, oklch(0.85 0.01 250)); } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ink, oklch(0.97 0.004 250)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined white rectangle; alternative actions beside the primary.",
+      "html": "<button class=\"ds-btn\">Velg en annen økt</button>",
+      "css": ".ds-btn { font-family: Saira, ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 24px; border: 1px solid var(--ink, oklch(0.97 0.004 250)); border-radius: 0; background: transparent; color: var(--ink, oklch(0.97 0.004 250)); font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn:hover { background: color-mix(in oklch, var(--ink, oklch(0.97 0.004 250)) 10%, transparent); } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid var(--ink, oklch(0.97 0.004 250)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Icon Button",
+      "kind": "button",
+      "refersTo": "icon-button",
+      "description": "The only circular element: icon-only controls.",
+      "html": "<button class=\"ds-icon-btn\" aria-label=\"Innstillinger\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z\"/></svg></button>",
+      "css": ".ds-icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--bg-3, oklch(0.235 0.016 250)); border: 1px solid transparent; color: var(--ink, oklch(0.97 0.004 250)); cursor: pointer; transition: background-color 160ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-icon-btn:hover { background: var(--bg-4, oklch(0.28 0.018 250)); } .ds-icon-btn:active { transform: scale(0.94); } .ds-icon-btn:focus-visible { outline: 2px solid var(--ink, oklch(0.97 0.004 250)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Square field cut into the panel (ground fill); focus turns the border white.",
+      "html": "<label class=\"ds-field\"><span>FTP (watt)</span><input class=\"ds-input\" inputmode=\"numeric\" value=\"200\"></label>",
+      "css": ".ds-field { font-family: Saira, ui-sans-serif, system-ui, sans-serif; display: grid; gap: 8px; } .ds-field span { font-size: 14px; font-weight: 600; color: var(--ink-2, oklch(0.85 0.01 250)); } .ds-input { font-family: Saira, ui-sans-serif, system-ui, sans-serif; height: 48px; padding: 0 16px; background: var(--bg, oklch(0.155 0.012 250)); border: 1px solid var(--line-2, oklch(0.42 0.02 250)); border-radius: 0; color: var(--ink, oklch(0.97 0.004 250)); font-size: 16px; font-variant-numeric: tabular-nums; transition: border-color 160ms ease; } .ds-input:hover { border-color: var(--ink-3, oklch(0.72 0.014 250)); } .ds-input:focus { outline: none; border-color: var(--ink, oklch(0.97 0.004 250)); box-shadow: 0 0 0 1px var(--ink, oklch(0.97 0.004 250)); }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Tracked uppercase links; current page white with a 2px white underline.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">I dag</a><a href=\"#\">Økter</a><a href=\"#\">Plan</a><a href=\"#\">Historikk</a></nav>",
+      "css": ".ds-nav { font-family: Saira, ui-sans-serif, system-ui, sans-serif; display: flex; gap: 4px; } .ds-nav a { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; text-decoration: none; color: var(--ink-3, oklch(0.72 0.014 250)); font-weight: 600; font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; border-bottom: 2px solid transparent; transition: color 160ms ease, border-color 160ms ease; } .ds-nav a:hover { color: var(--ink, oklch(0.97 0.004 250)); } .ds-nav a[aria-current='page'] { color: var(--ink, oklch(0.97 0.004 250)); border-bottom-color: var(--ink, oklch(0.97 0.004 250)); } .ds-nav a:focus-visible { outline: 2px solid var(--ink, oklch(0.97 0.004 250)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Device Chip",
+      "kind": "chip",
+      "refersTo": "device-chip",
+      "description": "Header status chip: square status dot plus live value.",
+      "html": "<button class=\"ds-chip\"><span class=\"ds-dot\"></span>Trener<span class=\"ds-val\">212</span></button>",
+      "css": ".ds-chip { font-family: Saira, ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: var(--bg-2, oklch(0.19 0.014 250)); border: 1px solid var(--line, oklch(0.31 0.016 250)); border-radius: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink-2, oklch(0.85 0.01 250)); cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-chip:hover { background: var(--bg-3, oklch(0.235 0.016 250)); border-color: var(--line-2, oklch(0.42 0.02 250)); } .ds-chip:active { transform: scale(0.97); } .ds-dot { width: 8px; height: 8px; background: var(--ok, oklch(0.8 0.15 152)); } .ds-val { color: var(--ink, oklch(0.97 0.004 250)); font-weight: 700; font-variant-numeric: tabular-nums; } .ds-chip:focus-visible { outline: 2px solid var(--ink, oklch(0.97 0.004 250)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Panel with Metrics",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat hairline panel; tracked labels sit on the values they name.",
+      "html": "<section class=\"ds-panel\"><h3>Bakkeklatring 3 × 12 min</h3><div class=\"ds-metrics\"><div><span class=\"ds-label\">Varighet</span><b>1 t 15 min</b></div><div><span class=\"ds-label\">TSS</span><b>81</b></div><div><span class=\"ds-label\">IF</span><b>0,81</b></div></div></section>",
+      "css": ".ds-panel { font-family: Saira, ui-sans-serif, system-ui, sans-serif; background: var(--bg-2, oklch(0.19 0.014 250)); border: 1px solid var(--line, oklch(0.31 0.016 250)); border-radius: 0; padding: 24px; color: var(--ink, oklch(0.97 0.004 250)); } .ds-panel h3 { margin: 0 0 16px; font-size: 20px; font-weight: 700; } .ds-metrics { display: flex; gap: 24px; } .ds-metrics div { display: grid; gap: 2px; } .ds-label { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3, oklch(0.72 0.014 250)); } .ds-metrics b { font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Zone Stripe and Ladder",
+      "kind": "custom",
+      "refersTo": "zone-stripe",
+      "description": "Signature: seven flat zone bands; the ladder lights up to the current zone (here Z4).",
+      "html": "<div class=\"ds-zwrap\"><div class=\"ds-zstripe\"></div><div class=\"ds-ladder\"><span style=\"--c:var(--z7, oklch(0.66 0.19 330))\"></span><span style=\"--c:var(--z6, oklch(0.58 0.2 22))\"></span><span style=\"--c:var(--z5, oklch(0.74 0.17 50))\"></span><span class=\"on\" style=\"--c:var(--z4, oklch(0.87 0.16 96))\"></span><span class=\"on\" style=\"--c:var(--z3, oklch(0.79 0.16 152))\"></span><span class=\"on\" style=\"--c:var(--z2, oklch(0.72 0.13 238))\"></span><span class=\"on\" style=\"--c:var(--z1, oklch(0.56 0.012 250))\"></span></div></div>",
+      "css": ".ds-zwrap { display: flex; gap: 32px; align-items: center; } .ds-zstripe { width: 160px; height: 4px; background: linear-gradient(90deg, var(--z1, oklch(0.56 0.012 250)) 0 14.28%, var(--z2, oklch(0.72 0.13 238)) 14.28% 28.56%, var(--z3, oklch(0.79 0.16 152)) 28.56% 42.84%, var(--z4, oklch(0.87 0.16 96)) 42.84% 57.12%, var(--z5, oklch(0.74 0.17 50)) 57.12% 71.4%, var(--z6, oklch(0.58 0.2 22)) 71.4% 85.68%, var(--z7, oklch(0.66 0.19 330)) 85.68% 100%); } .ds-ladder { display: grid; grid-template-rows: repeat(7, 1fr); gap: 2px; width: 20px; height: 72px; } .ds-ladder span { background: var(--bg-4, oklch(0.28 0.018 250)); } .ds-ladder span.on { background: var(--c); }"
+    },
+    {
+      "name": "Ride Metric Tile",
+      "kind": "custom",
+      "refersTo": "metric-tile",
+      "description": "Signature: condensed numeral filling its tile via container units; white inset frame when on target.",
+      "html": "<div class=\"ds-tile ds-on\"><span class=\"ds-tlabel\">Watt · snitt 3 s</span><span class=\"ds-tval\">195</span><span class=\"ds-tfoot\">Mål <b>196</b> W</span></div>",
+      "css": ".ds-tile { font-family: Saira, ui-sans-serif, system-ui, sans-serif; width: 320px; height: 240px; container-type: size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 12px 18px; background: var(--bg-2, oklch(0.19 0.014 250)); color: var(--ink, oklch(0.97 0.004 250)); border-radius: 0; overflow: hidden; } .ds-tile.ds-on { box-shadow: inset 0 0 0 3px var(--ink, oklch(0.97 0.004 250)); } .ds-tlabel { font-size: 13px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3, oklch(0.72 0.014 250)); } .ds-tval { align-self: center; font-weight: 700; font-stretch: 78%; font-variation-settings: 'wdth' 78; line-height: 0.92; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; font-size: min(54cqh, 46cqw); } .ds-tfoot { font-size: 18px; font-weight: 600; color: var(--ink-2, oklch(0.85 0.01 250)); } .ds-tfoot b { color: var(--ink, oklch(0.97 0.004 250)); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Pit Wall Instrument",
+    "overview": "Tråkk is an instrument panel, not a dashboard. It is built for one situation above all: a rider on a trainer in a dim room, glancing at a TV two to three metres away for one second at a time, sweaty and at high heart rate. Everything follows from that read: a single dark theme, numerals that fill their tiles, hairline structure instead of decoration, and colour that is never ornamental. The grammar is motorsport telemetry (sharp edges, big condensed numbers, tracked uppercase labels); the identity is the seven Coggan power zones, which are the only chromatic family in the interface and always mean an intensity.\n\nThe desk screens (today, workouts, plan, history, settings) use the same materials at reading density: flat hairline panels on a near-black blue ground, white rectangular primary actions, zone-coloured workout profiles as the main imagery. The system refuses the light SaaS dashboard with rounded cards and one brand accent, and it refuses the game HUD over a 3D world; the optional landscape view sits behind the tiles as a muted blue-hour backdrop, never as the subject.",
+    "keyCharacteristics": [
+      "One dark theme, chosen from the use scene (TV in a dim room); no light mode.",
+      "The seven zone colours are the only chromatic family and always encode power intensity.",
+      "Zero radius everywhere; the only circles are icon buttons.",
+      "One typeface, Saira variable, stretched by role: wide for the wordmark, condensed for numerals, tabular figures throughout.",
+      "Flat surfaces, hairline borders, 2px gutters between tiles; depth comes from tone, not shadow.",
+      "The zone stripe and the seven-segment zone ladder are the signature."
+    ],
+    "rules": [
+      {
+        "name": "The Zones Mean Watts Rule",
+        "body": "A zone colour appears only where it encodes a power intensity (a step, a lap, a day's dominant zone, the current zone). Nothing else gets a hue; if something needs emphasis it gets white.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Theme Rule",
+        "body": "The dark theme is the product, chosen for a dim room and a TV. Do not add a light theme or tint the ground away from blue-black.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stretch By Role Rule",
+        "body": "Width encodes role: wide is identity, 100 % is reading, condensed (78–92 %) is a number or a ride-screen step name. Never set running text condensed.",
+        "section": "typography"
+      },
+      {
+        "name": "The Label Names A Value Rule",
+        "body": "Tracked uppercase is for labels that sit on a value (tile labels, column heads, day names in the week strip) and for interactive chrome (nav links, buttons, tags). It never floats above a heading as a kicker or eyebrow.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tone Not Shadow Rule",
+        "body": "Separate surfaces with a step in the neutral ramp or a hairline. A white inset frame means \"this is the one\", and nothing else.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do colour a step, lap, day or segment with its zone (Z1–Z7) and nothing else; use white for emphasis and action.",
+      "Do size ride-screen numerals with container units inside their tile, and ride-screen chrome with the 16:9 ride unit, so the TV read holds at any resolution.",
+      "Do keep tabular figures on for every number, and set big numerals condensed (wdth 78–90).",
+      "Do keep every corner square; use the circle only for icon-only buttons.",
+      "Do separate surfaces with the neutral ramp and 1px hairlines, and tiles with 2px gutters.",
+      "Do use Phosphor icons (regular and bold), inline SVG.",
+      "Do respect reduced motion: no press scaling, no blinking, no dialog entrance."
+    ],
+    "donts": [
+      "Don't introduce a brand accent or any hue outside the zone family and the three status colours.",
+      "Don't add a light theme.",
+      "Don't round corners or add drop shadows.",
+      "Don't put tracked uppercase eyebrows or kickers above headings; uppercase labels sit on values, column heads and controls.",
+      "Don't use a second typeface; change Saira's width instead.",
+      "Don't let the 3D landscape compete with the numbers: it stays muted blue-hour behind semi-opaque tiles."
+    ]
+  }
+}
