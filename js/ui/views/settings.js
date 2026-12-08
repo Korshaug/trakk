@@ -6,6 +6,8 @@ import { download } from '../../files/folder.js';
 import { devices } from '../../devices.js';
 import { setSound } from '../audio.js';
 import { fmtDateTime, isoDate } from '../../util.js';
+import { icu } from '../../garmin/icu.js';
+import { icuOppsett, icuTilkoblet, icuHendelser } from './icuPanel.js';
 
 export function renderSettings(root) {
   const s = app.settings;
@@ -24,7 +26,7 @@ export function renderSettings(root) {
             </div>
             <p class="small muted">Alle økter regner watt fra FTP. Du kan også ta en ramptest fra hjem-skjermen.</p>
           </form>
-          ${app.ftpHistory.length ? `<h3 class="h-small" style="margin-top:var(--s5)">Tidligere FTP</h3><div class="list">${[...app.ftpHistory].reverse().slice(0, 8).map((f) => `<div class="row" style="grid-template-columns:1fr auto auto;cursor:default"><span class="small">${esc(fmtDateTime(f.t))}</span><span class="small muted">${f.kilde === 'rampetest' ? 'Ramptest' : 'Skrevet inn'}</span><span class="num"><b>${f.ftp}</b> W</span></div>`).join('')}</div>` : ''}
+          ${app.ftpHistory.length ? `<h3 class="h-small" style="margin-top:var(--s5)">Tidligere FTP</h3><div class="list">${[...app.ftpHistory].reverse().slice(0, 8).map((f) => `<div class="row" style="grid-template-columns:1fr auto auto;cursor:default"><span class="small">${esc(fmtDateTime(f.t))}</span><span class="small muted">${{ rampetest: 'Ramptest', manuell: 'Skrevet inn', intervals: 'Fra intervals.icu' }[f.kilde] || 'Skrevet inn'}</span><span class="num"><b>${f.ftp}</b> W</span></div>`).join('')}</div>` : ''}
         </section>
 
         <section class="panel">
@@ -38,7 +40,7 @@ export function renderSettings(root) {
 
         <section class="panel">
           <div class="panel-head"><h2 class="h-sec">Data</h2></div>
-          <p class="prose small">Alt ligger lokalt i Chrome på denne Macen. Eksporter en sikkerhetskopi før du bytter maskin eller nullstiller nettleseren.</p>
+          <p class="prose small">Alt ligger lokalt i Chrome på denne Macen. Eksporter en sikkerhetskopi før du bytter maskin eller nullstiller nettleseren. Nøkkelen til intervals.icu er ikke med i sikkerhetskopien.</p>
           <div class="btn-row" style="margin-top:var(--s4)">
             <button class="btn sm" id="export">${icon('download-simple', { size: 16 })}Eksporter sikkerhetskopi</button>
             <label class="btn sm quiet" for="import-file">${icon('upload-simple', { size: 16 })}Importer sikkerhetskopi</label>
@@ -49,6 +51,10 @@ export function renderSettings(root) {
       </div>
 
       <aside class="stack">
+        <section class="panel" aria-labelledby="icu-h">
+          <div class="panel-head"><h2 class="h-sec" id="icu-h">Garmin via intervals.icu</h2></div>
+          ${icu.tilkoblet ? icuTilkoblet() : `<p class="prose small">Henter aktiviteter (også fotball og løping) og helsedata som HRV, hvilepuls og søvn fra Garmin Connect. Alt vises under Form.</p>${icuOppsett()}`}
+        </section>
         <section class="panel prose">
           <div class="panel-head"><h2 class="h-sec">Utstyr og tilkobling</h2></div>
           <p><b>Første gang</b> må Chrome få Bluetooth-tilgang i macOS: Systeminnstillinger → Personvern og sikkerhet → Bluetooth → slå på Google Chrome.</p>
@@ -67,6 +73,7 @@ export function renderSettings(root) {
     </div>`;
   };
 
+  icuHendelser(root, draw);
   root.addEventListener('submit', async (e) => {
     if (e.target.id !== 'ftp-form') return;
     e.preventDefault();

@@ -9,6 +9,8 @@ import { prepareRide, rampWorkout } from '../../ride.js';
 import { DAGER_KORT, isoDate, addDays, fmtDate, fmtDateTime, fmtDuration, fmtNum, mondayOf, weekday } from '../../util.js';
 import { zoneOf } from '../../workout/model.js';
 import { FAMILIES } from '../../plan/library.js';
+import { icu } from '../../garmin/icu.js';
+import { hentAnalyse } from '../../garmin/data.js';
 
 export function renderHome(root) {
   const today = isoDate();
@@ -52,6 +54,7 @@ export function renderHome(root) {
       ${weekStrip()}
     </div>
     <aside class="stack">
+      <div id="home-df"></div>
       <section class="panel">
         <div class="panel-head"><h2 class="h-sec">Utstyr</h2></div>
         <div id="home-dev">${deviceRows()}</div>
@@ -60,7 +63,7 @@ export function renderHome(root) {
       <section class="panel">
         <div class="panel-head"><h2 class="h-sec">FTP</h2><a class="small" href="#/innstillinger">Endre</a></div>
         <div class="ftp-big num">${app.profile.ftp}<small>W</small></div>
-        <p class="small muted">${app.profile.ftpKilde === 'rampetest' ? 'Fra ramptest' : app.profile.ftpKilde === 'manuell' ? 'Skrevet inn' : 'Standardverdi, ikke målt'}${ftpAge != null ? ` · ${ftpAge === 0 ? 'i dag' : ftpAge + ' dager siden'}` : ''}${app.profile.vekt ? ` · ${fmtNum(app.profile.ftp / app.profile.vekt, 2)} W/kg` : ''}</p>
+        <p class="small muted">${({ rampetest: 'Fra ramptest', manuell: 'Skrevet inn', intervals: 'Fra intervals.icu' })[app.profile.ftpKilde] || 'Standardverdi, ikke målt'}${ftpAge != null ? ` · ${ftpAge === 0 ? 'i dag' : ftpAge + ' dager siden'}` : ''}${app.profile.vekt ? ` · ${fmtNum(app.profile.ftp / app.profile.vekt, 2)} W/kg` : ''}</p>
         <div class="btn-row" style="margin-top:var(--s4)"><button class="btn sm" id="ramp-btn">${icon('trend-up', { bold: true, size: 16 })}Ta ramptest</button></div>
       </section>
       ${recentRides()}
@@ -75,7 +78,15 @@ export function renderHome(root) {
   const onStatus = () => { const d = root.querySelector('#home-dev'); if (d) d.innerHTML = deviceRows(); };
   devices.addEventListener('status', onStatus);
   const timer = setInterval(onStatus, 3000);
-  return () => { devices.removeEventListener('status', onStatus); clearInterval(timer); };
+  const visDagsform = async () => {
+    if (!icu.tilkoblet) return;
+    const d = await hentAnalyse();
+    const box = root.querySelector('#home-df');
+    if (box && d.dagsform) box.innerHTML = dagsformKort(d.dagsform);
+  };
+  visDagsform();
+  window.addEventListener('icu-synk', visDagsform);
+  return () => { devices.removeEventListener('status', onStatus); clearInterval(timer); window.removeEventListener('icu-synk', visDagsform); };
 }
 
 function todayCard({ title, w, why, sub }) {
@@ -129,4 +140,13 @@ function recentRides() {
     <div class="list">${list.map((r) => `<a class="row" style="grid-template-columns:1fr auto;text-decoration:none" href="#/okt/${r.id}">
       <span><span class="nm">${esc(r.workout.name)}</span><br><span class="sub">${esc(fmtDateTime(r.startedAt))}</span></span>
       <span class="num">${fmtDuration(r.stats?.durationS || 0)}</span></a>`).join('')}</div></section>`;
+}
+
+const DF_IKON = { klar: 'check-circle', forsiktig: 'warning', rolig: 'warning-circle' };
+function dagsformKort(df) {
+  const forste = df.grunner.find((g) => g.minus) || df.grunner[0];
+  return `<section class="panel df df-${df.niva} df-mini" aria-labelledby="hdf-t">
+    <div class="panel-head"><h2 class="h-sec" id="hdf-t">Dagsform</h2><a class="small" href="#/form">Se form</a></div>
+    <div class="df-head">${icon(DF_IKON[df.niva], { size: 28, bold: true })}<div><p class="df-title">${esc(df.tittel)}</p><p class="small" style="color:var(--ink-2);margin-top:var(--s1)">${esc(forste.tekst)}</p></div></div>
+  </section>`;
 }

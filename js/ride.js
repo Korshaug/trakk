@@ -6,6 +6,7 @@ import { buildRampTest, rampChecker } from './workout/ramp.js';
 import { encodeActivity } from './fit/fit.js';
 import { rideStats } from './rideStats.js';
 import { rides, kv } from './store.js';
+import { icu } from './garmin/icu.js';
 import { folderPermission, writeFile, folderSupported, pickFolder } from './files/folder.js';
 import { mountRide, toggleFullscreen } from './ui/views/ride.js';
 import { audio, unlockAudio, setSound } from './ui/audio.js';
@@ -167,9 +168,18 @@ export async function saveRide(ride, opts = {}) {
   }
   await app.refreshRides();
   if (app.folder && rec.fileSaved) backupToFolder().catch(() => {});
+  sendTilIcu(rec);
   toast(rec.fileSaved ? `Lagret ${rec.fitName}` : 'Økta er lagret i appen. Last ned .fit fra oppsummeringen.', rec.fileSaved ? 'ok' : 'warn', 7000);
   navigate(`#/okt/${rec.id}`);
   return rec;
+}
+
+/** Sender økta til intervals.icu i bakgrunnen hvis det er slått på. Feil stopper ikke lagringen. */
+function sendTilIcu(rec) {
+  if (rec.simulert || !icu.tilkoblet || !icu.cfg.sendOkter) return;
+  icu.lastOpp(rec)
+    .then(async (id) => { if (id) { rec.icuId = id; await rides.put(rec); } })
+    .catch((err) => toast('Økta er lagret, men ble ikke sendt til intervals.icu: ' + err.message, 'warn', 9000));
 }
 
 /** Sikkerhetskopi av plan, profil og historikk (uten måledata) i samme mappe. */

@@ -8,6 +8,9 @@ import { renderPlan, renderWizard, renderStagnation } from './ui/views/plan.js';
 import { renderHistory } from './ui/views/history.js';
 import { renderSummary } from './ui/views/summary.js';
 import { renderSettings } from './ui/views/settings.js';
+import { renderForm } from './ui/views/form.js';
+import { icu } from './garmin/icu.js';
+import { autoSynk } from './garmin/data.js';
 import { isRiding, interruptedRide, saveInterrupted } from './ride.js';
 import { kv } from './store.js';
 import { setSound } from './ui/audio.js';
@@ -18,6 +21,7 @@ const routes = [
   [/^#\/plan$/, (r) => renderPlan(r), 'plan', 'Plan'],
   [/^#\/plan\/assistent$/, (r) => renderWizard(r), 'plan', 'Assistenten'],
   [/^#\/plan\/stagnasjon$/, (r) => renderStagnation(r), 'plan', 'Hvorfor står jeg stille?'],
+  [/^#\/form$/, (r) => renderForm(r), 'form', 'Form'],
   [/^#\/historikk$/, (r) => renderHistory(r), 'historikk', 'Historikk'],
   [/^#\/okt\/([\w-]+)$/, (r, m) => renderSummary(r, { id: m[1] }), 'historikk', 'Økt'],
   [/^#\/innstillinger$/, (r) => renderSettings(r), 'innstillinger', 'Innstillinger'],
@@ -93,6 +97,7 @@ async function start() {
   const qs = new URLSearchParams(location.search);
   if (qs.has('hastighet')) app.timeScale = Math.max(1, Math.min(60, +qs.get('hastighet') || 1));
   await app.load();
+  await icu.load();
   setSound(app.settings.lyd);
   initCites(document.getElementById('dlg-cite'));
   document.getElementById('dev-chips').addEventListener('click', onChip);
@@ -110,6 +115,9 @@ async function start() {
   window.addEventListener('hashchange', route);
   await route();
   showInterrupted();
+  autoSynk();
+  // Hent nye Garmin-data når appen har ligget i bakgrunnen en stund.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !isRiding()) autoSynk(); });
   // Lagre en uferdig økt hvis fanen lukkes midt i.
   window.addEventListener('beforeunload', (e) => { if (isRiding()) { e.preventDefault(); e.returnValue = ''; } });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});

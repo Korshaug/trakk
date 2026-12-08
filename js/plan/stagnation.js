@@ -1,5 +1,5 @@
 // Stagnasjonshjelper: finner tegn i historikken og stiller spørsmål for å finne årsaken.
-// Full analyse kommer når historikken fra intervals.icu (og Garmin-data) er tilgjengelig.
+// Med Garmin-data via intervals.icu kommer flere tegn fra garmin/analyse.js (helseSignaler).
 import { isoDate, addDays } from '../util.js';
 
 /** Signaler fra lokal historikk. rides: nyeste sist. */
@@ -60,9 +60,10 @@ const CAUSES = [
     forklaring: 'Belastningen er større enn det kroppen rekker å hente seg inn fra. Søvn, stress og sykdom teller med i regnestykket, ikke bare treningen.',
     tiltak: ['Ta en lett uke nå: kortere økter og bare én hard økt.', 'Prioriter søvn: 7,5–9 timer.', 'Kjenner du deg ikke bedre etter en lett uke, ta to.'],
     handling: 'restitusjonsuke',
-    kilder: ['meeusen2013', 'fullagar2015'],
+    kilder: ['meeusen2013', 'fullagar2015', 'plews2013', 'buchheit2014'],
     score: (a, s) => (a.sovn === 'lite' ? 2 : a.sovn === 'middels' ? 0.5 : 0) + (a.stress === 'hoyt' ? 1.5 : 0) + (a.bein === 'alltid' ? 2 : a.bein === 'tunge' ? 0.7 : 0)
-      + (a.hvilepuls === 'ja' ? 1.5 : 0) + (a.lyst === 'lite' ? 1 : 0) + (a.annen === 'mye' ? 1 : 0) + (has(s, 'tungt') ? 2 : 0),
+      + (a.hvilepuls === 'ja' ? 1.5 : 0) + (a.lyst === 'lite' ? 1 : 0) + (a.annen === 'mye' ? 1 : 0) + (has(s, 'tungt') ? 2 : 0)
+      + (has(s, 'hrv_lav') ? 2 : 0) + (has(s, 'hvilepuls_hoy') ? 1.5 : 0) + (has(s, 'sovn_lite') ? 1.5 : 0) + (has(s, 'form_lav') ? 1.5 : 0) + (has(s, 'annen_okt') ? 1 : 0),
   },
   {
     id: 'energi', tittel: 'For lite energi',
@@ -86,7 +87,7 @@ const CAUSES = [
     tiltak: ['Bytt hovedtype harde økter: fra lange drag til korte 30/15-intervaller, eller motsatt.', 'Prøv en kort blokk med mange harde intervalløkter tett, fulgt av en lett uke.'],
     handling: 'bytt_stimulus',
     kilder: ['ronnestad2020', 'ronnestad2014', 'molmen2019', 'foster1998'],
-    score: (a, s) => (a.samme === 'lenge' ? 2.5 : a.samme === 'middels' ? 1 : 0) + (has(s, 'ftp_flat') ? 1 : 0) + (has(s, 'niva_flat') ? 1 : 0) + (a.lyst === 'lite' ? 0.5 : 0),
+    score: (a, s) => (a.samme === 'lenge' ? 2.5 : a.samme === 'middels' ? 1 : 0) + (has(s, 'ftp_flat') ? 1 : 0) + (has(s, 'niva_flat') ? 1 : 0) + (a.lyst === 'lite' ? 0.5 : 0) + (has(s, 'ctl_flat') ? 1 : 0),
   },
   {
     id: 'gjennomforing', tittel: 'Planen passer ikke hverdagen',
