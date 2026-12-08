@@ -4,3 +4,5 @@ tester/skjermbilder/
 .impeccable/hook.cache.json
 *.fit
 app/.impeccable/
+blender/render/
+*.pcraft

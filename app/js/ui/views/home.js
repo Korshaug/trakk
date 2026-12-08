@@ -28,6 +28,7 @@ export function renderHome(root) {
     });
   } else if (app.plan) {
     todayHtml = `<div class="panel today">
+      <img class="hero" src="bilder/hero.webp" srcset="bilder/hero-960.webp 960w, bilder/hero.webp 1600w" sizes="(max-width: 1100px) 100vw, 900px" width="1600" height="900" alt="Rytter i hvit drakt med sonestripe og O Korshaug-logo på ryggen sykler langs en fjordvei i blåtimen, med granskog, et hus med lys i vinduene og snødekte fjell bak.">
       <div class="title">Hviledag</div>
       <p class="lead">Ingen økt i planen i dag. Hvile er en del av treningen: det er nå kroppen bygger seg opp.</p>
       ${nxt ? `<p class="muted">Neste økt: <b>${esc(nxt.session.tittel)}</b> ${fmtDate(nxt.session.dato)} (${DAGER_KORT[nxt.session.dag].toLowerCase()}).</p>` : ''}
@@ -35,6 +36,7 @@ export function renderHome(root) {
     </div>`;
   } else {
     todayHtml = `<div class="panel today">
+      <img class="hero" src="bilder/hero.webp" srcset="bilder/hero-960.webp 960w, bilder/hero.webp 1600w" sizes="(max-width: 1100px) 100vw, 900px" width="1600" height="900" alt="Rytter i hvit drakt med sonestripe og O Korshaug-logo på ryggen sykler langs en fjordvei i blåtimen, med granskog, et hus med lys i vinduene og snødekte fjell bak.">
       <div class="title">Lag en treningsplan</div>
       <p class="lead">Assistenten spør om målet ditt, hvor mye tid du har og hva som gjør en økt gøy. Så lager den en periodeplan med ukeplaner og økter du kan kjøre i ERG, og forklarer hvorfor.</p>
       <div class="btn-row"><a class="btn primary lg" href="#/plan/assistent">Start assistenten</a><a class="btn quiet" href="#/okter">Kjør en enkeltøkt</a></div>

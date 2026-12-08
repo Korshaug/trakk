@@ -1,5 +1,7 @@
 # Tråkk
 
+![Rytter i O Korshaug-drakt på en fjordvei i blåtimen](app/bilder/hero.webp)
+
 Treningsapp for innendørssykling som erstatter Zwift og TrainerRoad. Nettapp i Chrome på Macen,
 speilet til TV-en med AirPlay eller HDMI. Ingenting å installere.
 
@@ -16,6 +18,9 @@ speilet til TV-en med AirPlay eller HDMI. Ingenting å installere.
   live effektspor, nedtellingspip og meldinger. Valgfri landskapsvisning (fjordvei i three.js) med L.
 - **Kontroller**: mellomrom = pause/fortsett, ← → = forrige/neste intervall, ↑ ↓ = intensitet ±1 %,
   L = landskap, F = fullskjerm. Automatisk pause når du slutter å tråkke.
+- **Landskapsvisning** med rytteren din sett skrått bakfra: drakten har sonestripe og O Korshaug-logoen
+  på ryggen, beina tråkker i takt med kadensen og hjulene ruller i farten fra treneren, langs en fjordvei
+  med granskog, bjørk, naust, hus med lys i vinduene, refleksstolper og autovern.
 - **.fit-fil etter hver økt** (Garmin FIT 2.0, sykling/innendørs, runder per intervall, pauser som
   timer-hendelser). Velg en mappe én gang; filene og en sikkerhetskopi lagres der automatisk.
 - **Importerer .zwo** (Warmup, Cooldown, Ramp, SteadyState, IntervalsT, FreeRide, MaxEffort, tekstmeldinger)
@@ -59,6 +64,7 @@ Eksporter en sikkerhetskopi under Innstillinger før du bytter maskin.
 | `app/js/plan/` | Regelmotor, øktbibliotek, progresjon, stagnasjon og kilder |
 | `app/js/ui/` | Sider, grafer, ikoner og landskapet |
 | `tester/` | Enhetstester og ende-til-ende-tester |
+| `blender/` | 3D-modellene: `bygg_modeller.py` lager rytter, sykkel og landskap og eksporterer `app/modeller/fjord.glb`; `hero.py` setter opp heltebildet; `.blend`-filene er kildene |
 | `PRODUCT.md`, `DESIGN.md` | Produktbeskrivelse og designsystemet (tokens, typografi, komponenter) |
 
 ## Tester
@@ -75,6 +81,20 @@ node live.mjs                     # røyktest mot den publiserte sida
 
 Ende-til-ende-testen bruker installert Chrome (`channel: 'chrome'`) og en Web Bluetooth-mock
 (`tester/ble-mock.js`) som svarer som en FTMS-trener med pulsbro.
+
+## 3D og bilder
+
+```sh
+# modellene (Blender 5.x, uten vindu)
+blender --background --python blender/bygg_modeller.py -- 
+# heltebildet: åpne blender/trakk-hero.blend og gjengi, eller kjør hero.py etter bygg_modeller.py
+# etterbehandling i PhotoCraft (oppskarping, S-kurve, livlighet) og eksport:
+photocraft-cli run blender/render/hero.png --cmd filter.sharpen.unsharpMask --params '{"amount":40,"radius":0.8,"threshold":2}' --cmd image.adjustments.curves --params '{"points":[[0,4],[64,57],[128,133],[192,209],[255,253]]}' --cmd image.adjustments.vibrance --params '{"vibrance":14}' --out blender/render/hero-graded.png
+photocraft-cli run blender/render/hero-graded.png --cmd image.imageSize --params '{"width":1600,"height":900}' --out app/bilder/hero.webp --quality 80
+```
+
+Logoen på drakten er bygget som geometri fra `O Korshaug/logo/svg/logo.svg` (årringene) og fonten som ligger i
+den samme fila (Geist SemiBold, `blender/geist-logo.ttf`).
 
 ## Publisere en ny versjon
 
@@ -93,5 +113,5 @@ og eventuelt AI i tillegg til regelmotoren.
 
 ## Lisenser
 
-Saira (SIL Open Font License, `app/fonts/OFL.txt`), three.js r170 (MIT, `app/vendor/LICENSE-three.txt`),
-Phosphor Icons 2.1.1 (MIT).
+Saira (SIL Open Font License, `app/fonts/OFL.txt`), three.js r170 med GLTFLoader (MIT, `app/vendor/LICENSE-three.txt`),
+Phosphor Icons 2.1.1 (MIT), Geist (SIL Open Font License, i logoen).
