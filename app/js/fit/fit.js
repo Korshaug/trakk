@@ -52,7 +52,7 @@ const MSG = {
   file_id: { num: 0, fields: [[0, 'enum'], [1, 'uint16'], [2, 'uint16'], [3, 'uint32z'], [4, 'uint32']] },
   file_creator: { num: 49, fields: [[0, 'uint16']] },
   event: { num: 21, fields: [[253, 'uint32'], [0, 'enum'], [1, 'enum'], [4, 'uint8']] },
-  record: { num: 20, fields: [[253, 'uint32'], [7, 'uint16'], [3, 'uint8'], [4, 'uint8'], [6, 'uint16'], [5, 'uint32']] },
+  record: { num: 20, fields: [[253, 'uint32'], [7, 'uint16'], [3, 'uint8'], [4, 'uint8'], [6, 'uint16'], [5, 'uint32'], [2, 'uint16'], [9, 'sint16']] },
   lap: {
     num: 19,
     fields: [
@@ -67,7 +67,7 @@ const MSG = {
       [254, 'uint16'], [253, 'uint32'], [0, 'enum'], [1, 'enum'], [2, 'uint32'], [5, 'enum'], [6, 'enum'], [7, 'uint32'],
       [8, 'uint32'], [9, 'uint32'], [11, 'uint16'], [14, 'uint16'], [15, 'uint16'], [16, 'uint8'], [17, 'uint8'],
       [18, 'uint8'], [19, 'uint8'], [20, 'uint16'], [21, 'uint16'], [25, 'uint16'], [26, 'uint16'], [28, 'enum'],
-      [34, 'uint16'], [35, 'uint16'], [36, 'uint16'], [45, 'uint16'], [48, 'uint32'],
+      [34, 'uint16'], [35, 'uint16'], [36, 'uint16'], [45, 'uint16'], [48, 'uint32'], [22, 'uint16'],
     ],
   },
   activity: { num: 34, fields: [[253, 'uint32'], [0, 'uint32'], [1, 'uint16'], [2, 'enum'], [3, 'enum'], [4, 'enum'], [5, 'uint32']] },
@@ -127,6 +127,7 @@ class FitEncoder {
 
 const SPORT_CYCLING = 2;
 const SUB_INDOOR = 6;
+const SUB_VIRTUAL = 58; // virtual_activity: rute i SIM-modus
 
 /**
  * Lag en FIT-aktivitet.
@@ -172,6 +173,8 @@ export function encodeActivity(ride, stats) {
       4: s.cad,
       6: s.speed != null ? s.speed * 1000 : null,
       5: s.dist != null ? s.dist * 100 : null,
+      2: s.alt != null ? (s.alt + 500) * 5 : null,
+      9: s.grade != null ? s.grade * 100 : null,
     });
   }
   while (li < laps.length) { writeLap(enc, laps[li], lapStats[li], li); li++; }
@@ -180,13 +183,13 @@ export function encodeActivity(ride, stats) {
 
   const all = stats || summarize(samples, { start, end }, pauses);
   enc.write('session', {
-    254: 0, 253: ts(end), 0: 8, 1: 1, 2: ts(start), 5: SPORT_CYCLING, 6: SUB_INDOOR,
+    254: 0, 253: ts(end), 0: 8, 1: 1, 2: ts(start), 5: SPORT_CYCLING, 6: ride.rute ? SUB_VIRTUAL : SUB_INDOOR,
     7: (end - start), 8: all.timerMs, 9: all.dist * 100, 11: all.kcal,
     14: all.avgSpeed * 1000, 15: all.maxSpeed * 1000,
     16: all.avgHr || null, 17: all.maxHr || null, 18: all.avgCad, 19: all.maxCad,
     20: all.avgPower, 21: all.maxPower, 25: 0, 26: laps.length, 28: 0,
     34: all.np, 35: all.tss != null ? all.tss * 10 : null, 36: all.if != null ? all.if * 1000 : null,
-    45: ride.ftp || null, 48: all.work,
+    45: ride.ftp || null, 48: all.work, 22: ride.rute ? ride.rute.hm : null,
   });
   const tzOffsetS = -new Date(start).getTimezoneOffset() * 60;
   enc.write('activity', { 253: ts(end), 0: all.timerMs, 1: 1, 2: 0, 3: 26, 4: 1, 5: ts(end) + tzOffsetS });

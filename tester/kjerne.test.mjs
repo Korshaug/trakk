@@ -387,3 +387,124 @@ test('dynamisk plan: tunge tilbakemeldinger, lav gøy-score og sykdom', () => {
   assert.equal(okt(p3, 'lor').familie, 'utholdenhet', 'langturen står');
   assert.equal(todaysSession(p3, '2026-12-08'), null, 'ingen økt i dag når du er syk');
 });
+
+// ---------- effektkurve, FTP-funn, prognose og merker ----------
+const kraft = await imp('kraft.js');
+const { prognose, prognoseNokkel } = await imp('plan/prognose.js');
+const merker = await imp('merker.js');
+
+const effektSerie = (blokker) => blokker.flatMap(([sek, w]) => Array.from({ length: sek }, () => ({ power: w })));
+
+test('effektkurve: beste snitt per varighet, rekorder og FTP-funn', () => {
+  const a = { id: 'a', dato: '2026-11-20', t: 1, mmp: kraft.mmp(effektSerie([[600, 150], [1200, 240], [600, 150]])) };
+  const b = { id: 'b', dato: '2026-12-01', t: 2, mmp: kraft.mmp(effektSerie([[300, 150], [480, 300], [600, 150]])) };
+  assert.equal(a.mmp[1200], 240);
+  assert.equal(b.mmp[480], 300);
+  const best = kraft.effektkurve([a, b]);
+  assert.equal(best[1200].w, 240);
+  assert.equal(best[480].id, 'b');
+  // 95 % av 240 = 228, 90 % av 300 = 270 → 270 vinner.
+  const f = kraft.ftpFunn([a, b], 250, '2026-12-08');
+  assert.equal(f.ftp, 270);
+  assert.match(f.metode, /8 minutter/);
+  assert.equal(kraft.ftpFunn([a, b], 265, '2026-12-08'), null, 'under 3 % over gir ingen forslag');
+  assert.equal(kraft.ftpFunn([a, b], 250, '2027-02-01'), null, 'eldre enn 42 dager teller ikke');
+  assert.deepEqual(kraft.rekorder(b, [a, b]).map((x) => x.d).includes(480), true);
+  assert.deepEqual(kraft.rekorder(a, [a, b]), [], 'første økt gir ingen rekorder');
+  // Kritisk effekt: perfekte punkter fra CP 260 W og W′ 18 kJ.
+  const cpBest = Object.fromEntries([180, 300, 480, 600, 1200].map((d) => [d, { w: 260 + 18000 / d }]));
+  const cp = kraft.kritiskEffekt(cpBest);
+  assert.equal(cp.cp, 260);
+  assert.equal(cp.wPrime, 18000);
+  assert.equal(kraft.kritiskEffekt({ 180: { w: 300 } }), null);
+});
+
+test('prognose: planlagte økter og annen trening driver form framover', () => {
+  const plan = lagDynPlan();
+  plan.svar = { annen: { type: 'Fotball', timer: 3, hardhet: 'hard', dager: [1, 3] } };
+  const kurve = [{ dato: '2026-12-08', last: 0, ctl: 50, atl: 50, tsb: 0 }];
+  const levels = initialLevels('noe');
+  const prog = prognose({ kurve, plan, levels, ftp: 250, akts: [], idag: '2026-12-08', dager: 14 });
+  assert.equal(prog.length, 15);
+  assert.ok(prog[0].atl > 50, 'dagens terskel + fotball øker tretthet i dag');
+  const tir = prog[0];
+  const ons = prog[1];
+  assert.ok(ons.atl < tir.atl, 'onsdag uten økt: trettheten faller');
+  const n = prognoseNokkel(prog, plan);
+  assert.ok(n.lav.tsb < 0);
+  assert.equal(n.sondag.dato, '2026-12-13');
+  // Ingen plan eller gammel kurve: ingen prognose.
+  assert.deepEqual(prognose({ kurve, plan: null, levels, ftp: 250, idag: '2026-12-08' }), []);
+  assert.deepEqual(prognose({ kurve, plan, levels, ftp: 250, idag: '2026-12-09' }), []);
+});
+
+test('merker: tellere, rekke, XP og ukemål', () => {
+  const t = (iso, h = 18) => Date.parse(`${iso}T${String(h).padStart(2, '0')}:00`);
+  const ride = (id, iso, min, extra = {}) => ({ id, startedAt: t(iso), stats: { durationS: min * 60, kj: min * 12 }, workout: { meta: { family: 'terskel' } }, ...extra });
+  const rides = [
+    ride('r1', '2026-11-16', 200, { feedback: { opplevelse: 'passe' } }),
+    ride('r2', '2026-11-23', 200),
+    ride('r3', '2026-11-30', 100),
+    ride('r4', '2026-12-01', 100, { workout: { meta: { family: 'ramptest' } } }),
+    ride('sim', '2026-12-02', 600, { simulert: true }),
+  ];
+  const st = merker.status({ rides, ftpHistory: [{ t: 1, ftp: 200, kilde: 'manuell' }, { t: t('2026-12-01'), ftp: 230, kilde: 'rampetest' }], plan: null, eget: 180, idag: '2026-12-08' });
+  const m = Object.fromEntries(st.merker.map((x) => [x.id, x]));
+  assert.equal(m.forste.oppnadd.rideId, 'r1');
+  assert.equal(m.langtur.oppnadd.rideId, 'r1', '200 min i én økt');
+  assert.equal(m.kraftverk.oppnadd.rideId, 'r1', '2 400 kJ');
+  assert.equal(m.testet.oppnadd.rideId, 'r4');
+  assert.ok(m.sterkere.oppnadd, 'FTP opp etter ramptest');
+  assert.equal(m.okter10.oppnadd, null);
+  assert.equal(m.okter10.verdi, 4, 'simulerte økter teller ikke');
+  // Uker: 16.11 (200), 23.11 (200), 30.11 (200) → tre uker på rad; denne uka (7.12) er tom, så rekka står på 3.
+  assert.equal(st.rekke, 3);
+  assert.equal(st.beste, 3);
+  assert.equal(st.uke.min, 0);
+  assert.equal(st.uke.maal, 180);
+  assert.equal(merker.nyeMerker(st, 'r4').map((x) => x.id).includes('testet'), true);
+  const xpUtenMerker = (200 + 200 + 100 + 100) * 10;
+  assert.equal(st.xp, xpUtenMerker + st.merker.filter((x) => x.oppnadd).length * 100);
+  assert.deepEqual(merker.trinn(0), { trinn: 1, inn: 0, behov: 1000, andel: 0 });
+  assert.equal(merker.trinn(1000).trinn, 2);
+  assert.equal(merker.trinn(2249).trinn, 2);
+  assert.equal(merker.trinn(2250).trinn, 3);
+  // Ukemålet følger planen når uka finnes der.
+  const plan = lagDynPlan();
+  assert.equal(merker.ukemaal(plan, '2026-12-07').min, 300);
+  assert.equal(merker.ukemaal(plan, '2027-03-01', 240).min, 240);
+});
+
+// ---------- ruter: fysikk, profiler og spøkelse ----------
+const fys = await imp('rute/fysikk.js');
+const ruter = await imp('rute/ruter.js');
+
+test('rutefysikk: jevn fart, akselerasjon og trilling', () => {
+  const opt = { m: 83 };
+  const flat = fys.jevnFart(200, 0, opt);
+  assert.ok(flat > 9 && flat < 10.5, 'flatt 200 W: ' + (flat * 3.6).toFixed(1) + ' km/t');
+  const bakke = fys.jevnFart(250, 6, opt);
+  assert.ok(bakke * 3.6 > 12 && bakke * 3.6 < 16, '6 % 250 W: ' + (bakke * 3.6).toFixed(1));
+  let v = 0;
+  for (let i = 0; i < 1200; i++) v = fys.steg(v, 200, 0, 0.25, opt);
+  assert.ok(Math.abs(v - flat) < 0.05, 'steg() ender på jevn fart');
+  let tril = 0;
+  for (let i = 0; i < 240; i++) tril = fys.steg(tril, 0, -5, 0.25, opt);
+  assert.ok(tril * 3.6 > 30, 'trilling ned 5 %: ' + (tril * 3.6).toFixed(1));
+});
+
+test('ruter: profiler, stigninger og spøkelse', () => {
+  const s = ruter.rute('stolsvegen');
+  assert.equal(s.lengde, 12500);
+  assert.ok(s.hm > 380 && s.hm < 420, 'hm ' + s.hm);
+  const sb = s.stigninger[0];
+  assert.ok(sb.snitt > 5.8 && sb.snitt < 6.6, 'snitt ' + sb.snitt);
+  assert.ok(Math.abs(ruter.punktVed(s, 6000).grade - 6) < 1.2);
+  assert.equal(ruter.nesteStigning(s, 0).id, 'stolsbakken');
+  assert.equal(ruter.nesteStigning(s, 9000), null);
+  assert.equal(ruter.rute('sju-kneiker').stigninger.length, 7);
+  const serie = [0, 100, 250, 400];
+  assert.equal(ruter.spokelse(serie, 15), 175);
+  assert.equal(ruter.spokelseTid(serie, 175), 15);
+  assert.equal(ruter.spokelseTid(serie, 500), null);
+});

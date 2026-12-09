@@ -8,7 +8,9 @@ import { MODELL, todaysSession } from '../../plan/engine.js';
 import { buildWorkout } from '../../plan/library.js';
 import { prepareRide } from '../../ride.js';
 import { icuOppsett, icuHendelser } from './icuPanel.js';
-import { fmtDate, fmtNum, fmtDuration, fmtDateTime, addDays, daysBetween } from '../../util.js';
+import { fmtDate, fmtNum, fmtDuration, fmtDateTime, addDays, daysBetween, weekday, DAGER } from '../../util.js';
+import { prognose, prognoseNokkel } from '../../plan/prognose.js';
+import { kraftPanel, wireKraft, ftpFunnPanel, nivaaPanel } from './kraftUi.js';
 
 const MND = ['jan.', 'feb.', 'mars', 'apr.', 'mai', 'juni', 'juli', 'aug.', 'sep.', 'okt.', 'nov.', 'des.'];
 const VIS_DAGER = 120;
@@ -21,6 +23,7 @@ export function renderForm(root) {
     d = await hentAnalyse();
     if (!alive) return;
     const kurve = d.kurve.slice(-VIS_DAGER);
+    const prog = prognose({ kurve: d.kurve, plan: app.plan, levels: app.levels, ftp: app.profile.ftp, akts: d.akts, idag: d.idag, dager: 21 });
     const harTrening = d.akts.length > 0;
     root.innerHTML = `
     <div class="plan-top">
@@ -38,18 +41,22 @@ export function renderForm(root) {
     ${!harTrening && !icu.tilkoblet ? '' : `<div class="grid-2" style="margin-top:var(--s5)">
       <div class="stack">
         ${dagsformPanel(d)}
-        ${harTrening ? fitnessPanel(kurve) : !icu.tilkoblet ? '' : `<section class="panel"><div class="empty"><h3>Ingen trening ennå</h3><p class="prose">intervals.icu har ikke sendt noen aktiviteter. Sjekk at Garmin Connect er koblet til der, og trykk «Hent nå».</p></div></section>`}
+        ${harTrening ? fitnessPanel(kurve, prog) : !icu.tilkoblet ? '' : `<section class="panel"><div class="empty"><h3>Ingen trening ennå</h3><p class="prose">intervals.icu har ikke sendt noen aktiviteter. Sjekk at Garmin Connect er koblet til der, og trykk «Hent nå».</p></div></section>`}
+        ${d.kraft.length ? kraftPanel(d) : ''}
         ${harTrening ? volumPanel(d) : ''}
         ${harTrening ? fordelingPanel(d) : ''}
       </div>
       <aside class="stack">
+        ${ftpFunnPanel(d)}
         ${helsePanel(d)}
         ${eftpPanel(d)}
+        ${nivaaPanel()}
         ${harTrening ? aktivitetPanel(d) : ''}
       </aside>
     </div>`}`;
+    if (d.kraft.length) wireKraft(root, d);
     if (harTrening) {
-      wireFitness(root, kurve);
+      wireFitness(root, prog.length ? [...kurve, ...prog.slice(1)] : kurve);
       wireVolum(root, d);
     }
     wireSparks(root, d);
@@ -59,7 +66,7 @@ export function renderForm(root) {
   root.addEventListener('click', async (e) => {
     const ftpB = e.target.closest('[data-bruk-ftp]');
     if (ftpB) {
-      await app.setFtp(+ftpB.dataset.brukFtp, 'intervals');
+      await app.setFtp(+ftpB.dataset.brukFtp, ftpB.dataset.kilde || 'intervals');
       toast(`FTP er satt til ${ftpB.dataset.brukFtp} W. Øktene regner watt fra den nye verdien.`);
       glemAnalyse();
       draw();
@@ -119,11 +126,24 @@ function formOrd(tsb) {
 
 const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmtNum(Math.abs(v));
 
-function fitnessPanel(kurve) {
+function prognoseTekst(prog) {
+  const n = prognoseNokkel(prog, app.plan);
+  if (!n) return '';
+  const dag = (p) => `${DAGER[weekday(p.dato)].toLowerCase()} ${fmtDate(p.dato)}`;
+  const deler = [{ dato: n.lav.dato, t: `laveste form ${dag(n.lav)} (${sign(Math.round(n.lav.tsb))})` }];
+  if (n.sondag && n.sondag.dato !== n.lav.dato) deler.push({ dato: n.sondag.dato, t: `${dag(n.sondag)} (${sign(Math.round(n.sondag.tsb))})` });
+  if (n.mal && n.mal.dato !== n.lav.dato) deler.push({ dato: n.mal.dato, t: `måldagen (${sign(Math.round(n.mal.tsb))})` });
+  deler.sort((a, b) => a.dato.localeCompare(b.dato));
+  const varsel = n.lav.tsb < -30 ? ' Planen letter de harde øktene automatisk hvis formen faktisk havner under −30.' : '';
+  return `<p class="prog-txt"><span class="label">Prognose</span>Følger du planen, går fitness ${sign(Math.round(n.slutt.ctl - n.start.ctl))} de neste tre ukene. Form: ${deler.map((x) => x.t).join(', ')}.${varsel}</p>`;
+}
+
+function fitnessPanel(kurve, prog = []) {
   if (!kurve.length) return '';
   const na = kurve[kurve.length - 1];
   const uke = kurve[Math.max(0, kurve.length - 8)];
   const tbl = kurve.filter((_, i) => (kurve.length - 1 - i) % 7 === 0);
+  const alle = prog.length ? [...kurve, ...prog.slice(1)] : kurve;
   return `<section class="panel" aria-labelledby="fit-h">
     <div class="panel-head"><h2 class="h-sec" id="fit-h">Fitness og form</h2><span class="small muted">Siste ${VIS_DAGER} dager · all trening</span></div>
     <div class="stats" style="--cols:3">
@@ -131,9 +151,10 @@ function fitnessPanel(kurve) {
       <div class="stat"><span class="label"><i class="sw ln dash"></i>Tretthet</span><span class="v num">${fmtNum(na.atl)}</span><span class="small muted num">${sign(Math.round(na.atl - uke.atl))} siste uke</span></div>
       <div class="stat"><span class="label"><i class="sw area"></i>Form</span><span class="v num">${sign(Math.round(na.tsb))}</span><span class="small muted">${esc(formOrd(na.tsb))}</span></div>
     </div>
-    <div class="fchart" id="fit-chart" style="height:210px">${linjeSvg(kurve, 'fit')}</div>
-    <div class="fchart tsb" id="tsb-chart" style="height:120px">${linjeSvg(kurve, 'tsb')}</div>
-    <p class="prose small" style="margin-top:var(--s6)">Fitness er et glidende snitt av treningsbelastningen de siste seks ukene, tretthet av den siste uka. Form er fitness minus tretthet: negativ mens du bygger, positiv når du er uthvilt. Belastningen regnes fra watt der det finnes, ellers fra puls.</p>
+    <div class="fchart" id="fit-chart" style="height:210px">${linjeSvg(alle, 'fit', kurve.length)}</div>
+    <div class="fchart tsb" id="tsb-chart" style="height:120px">${linjeSvg(alle, 'tsb', kurve.length)}</div>
+    ${prog.length ? prognoseTekst(prog) : ''}
+    <p class="prose small" style="margin-top:var(--s5)">Fitness er et glidende snitt av treningsbelastningen de siste seks ukene, tretthet av den siste uka. Form er fitness minus tretthet: negativ mens du bygger, positiv når du er uthvilt. Belastningen regnes fra watt der det finnes, ellers fra puls.${prog.length ? ' Prognosen bruker de planlagte øktene med nivåene dine og den faste andre treningen din (snittet fra Garmin de siste fire ukene).' : ''}</p>
     ${citeList(['clarke2013', 'coggan'])}
     <details class="tbl"><summary>Vis tallene</summary>
       <table class="laps"><thead><tr><th>Dato</th><th>Fitness</th><th>Tretthet</th><th>Form</th></tr></thead>
@@ -158,13 +179,18 @@ function skala(kurve, kind) {
   return { min: lo, max: hi, ticks: [-30, 0] };
 }
 
-function linjeSvg(kurve, kind) {
+function linjeSvg(kurve, kind, nHist = kurve.length) {
   const W = 1000, H = kind === 'fit' ? 210 : 120;
   const n = kurve.length;
+  const hist = kurve.slice(0, nHist);
+  const fram = nHist < n ? kurve.slice(nHist - 1) : [];
   const { min, max, ticks } = skala(kurve, kind);
   const x = (i) => (n <= 1 ? 0 : (i / (n - 1)) * W);
   const y = (v) => H - ((v - min) / (max - min)) * H;
-  const path = (key) => kurve.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join('');
+  const path = (key, rekke = hist, off = 0) => rekke.map((p, i) => `${i ? 'L' : 'M'}${x(i + off).toFixed(1)},${y(p[key]).toFixed(1)}`).join('');
+  const framPath = (key, cls) => (fram.length ? `<path d="${path(key, fram, nHist - 1)}" class="${cls} prog" vector-effect="non-scaling-stroke"/>` : '');
+  const xi = x(nHist - 1);
+  const band = fram.length ? `<rect x="${xi.toFixed(1)}" y="0" width="${(W - xi).toFixed(1)}" height="${H}" class="prog-band"/><line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="0" y2="${H}" class="idag" vector-effect="non-scaling-stroke"/>` : '';
   const pct = (v) => ((y(v) / H) * 100).toFixed(2);
   const grid = ticks.map((t) => `<line class="${t === 0 ? 'zero' : 'grid'}" x1="0" x2="${W}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" vector-effect="non-scaling-stroke"/>`).join('');
   const ylab = ticks.map((t) => `<span class="yl num" style="top:${pct(t)}%">${t > 0 && kind === 'tsb' ? '+' : ''}${t === 0 || kind === 'fit' ? t : '−' + Math.abs(t)}</span>`).join('');
@@ -172,23 +198,26 @@ function linjeSvg(kurve, kind) {
   let ends = '';
   let xl = '';
   if (kind === 'fit') {
-    body = `<path d="${path('ctl')}" class="ln-ctl" vector-effect="non-scaling-stroke"/><path d="${path('atl')}" class="ln-atl" vector-effect="non-scaling-stroke"/>`;
+    body = `${band}<path d="${path('ctl')}" class="ln-ctl" vector-effect="non-scaling-stroke"/><path d="${path('atl')}" class="ln-atl" vector-effect="non-scaling-stroke"/>${framPath('ctl', 'ln-ctl')}${framPath('atl', 'ln-atl')}`;
+    if (fram.length) xl += `<span class="prog-l" style="left:${(xi / 10).toFixed(2)}%">Prognose</span>`;
     const a = kurve[n - 1];
     let yc = +pct(a.ctl), ya = +pct(a.atl);
     if (Math.abs(yc - ya) < 12) { if (yc < ya) { yc -= 6; ya += 6; } else { yc += 6; ya -= 6; } }
     ends = `<span class="el" style="top:${yc}%">Fitness</span><span class="el muted" style="top:${ya}%">Tretthet</span>`;
   } else {
     const z = y(0).toFixed(1);
-    const area = `M0,${z}` + kurve.map((p, i) => `L${x(i).toFixed(1)},${y(p.tsb).toFixed(1)}`).join('') + `L${W},${z}Z`;
+    const area = `M0,${z}` + hist.map((p, i) => `L${x(i).toFixed(1)},${y(p.tsb).toFixed(1)}`).join('') + `L${xi.toFixed(1)},${z}Z`;
     const riskTop = y(-30);
-    body = `<rect x="0" y="${riskTop.toFixed(1)}" width="${W}" height="${(H - riskTop).toFixed(1)}" class="risk"/><path d="${area}" class="ar-tsb"/><path d="${path('tsb')}" class="ln-tsb" vector-effect="non-scaling-stroke"/>`;
+    body = `<rect x="0" y="${riskTop.toFixed(1)}" width="${W}" height="${(H - riskTop).toFixed(1)}" class="risk"/>${band}<path d="${area}" class="ar-tsb"/><path d="${path('tsb')}" class="ln-tsb" vector-effect="non-scaling-stroke"/>${framPath('tsb', 'ln-tsb')}`;
     ends = `<span class="band-l small" style="top:${pct(-30)}%">Høy belastning</span>`;
     // Månedene under den nederste grafen (felles tidsakse for begge).
     kurve.forEach((p, i) => { if (p.dato.endsWith('-01') && i > 2 && i < n - 4) xl += `<span class="xl" style="left:${(x(i) / 10).toFixed(2)}%">${MND[+p.dato.slice(5, 7) - 1]}</span>`; });
   }
+  const na = hist[nHist - 1];
+  const progTxt = fram.length ? ` Prognose de neste ${fram.length - 1} dagene med planen: ${kind === 'fit' ? `fitness ${Math.round(kurve[n - 1].ctl)}` : `form ${Math.round(kurve[n - 1].tsb)}`}.` : '';
   const aria = kind === 'fit'
-    ? `Fitness og tretthet de siste ${n} dagene. Fitness er nå ${Math.round(kurve[n - 1].ctl)}, tretthet ${Math.round(kurve[n - 1].atl)}.`
-    : `Form de siste ${n} dagene. Nå ${Math.round(kurve[n - 1].tsb)}.`;
+    ? `Fitness og tretthet de siste ${nHist} dagene. Fitness er nå ${Math.round(na.ctl)}, tretthet ${Math.round(na.atl)}.${progTxt}`
+    : `Form de siste ${nHist} dagene. Nå ${Math.round(na.tsb)}.${progTxt}`;
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(aria)}">${grid}${body}</svg>${ylab}${ends}${xl}
     <div class="xh" hidden></div>${kind === 'fit' ? '<div class="dot" data-k="ctl" hidden></div><div class="dot hollow" data-k="atl" hidden></div>' : '<div class="dot" data-k="tsb" hidden></div>'}
     ${kind === 'fit' ? '<div class="ctip" hidden></div>' : ''}`;
@@ -215,7 +244,7 @@ function wireFitness(root, kurve) {
         dot.style.top = (100 - ((p[dot.dataset.k] - s.min) / (s.max - s.min)) * 100) + '%';
       }
     }
-    tip.innerHTML = `<b>${esc(fmtDate(p.dato, true))}</b><br><span class="num">Fitness ${fmtNum(p.ctl)} · tretthet ${fmtNum(p.atl)}</span><br><span class="num">Form ${sign(Math.round(p.tsb))} · belastning ${fmtNum(p.last)}</span>`;
+    tip.innerHTML = `<b>${esc(fmtDate(p.dato, true))}</b>${p.prognose ? ' <span class="muted">· prognose</span>' : ''}<br><span class="num">Fitness ${fmtNum(p.ctl)} · tretthet ${fmtNum(p.atl)}</span><br><span class="num">Form ${sign(Math.round(p.tsb))} · belastning ${fmtNum(p.last)}</span>`;
     tip.hidden = false;
     tip.style.left = left > 60 ? '' : `calc(${left}% + 14px)`;
     tip.style.right = left > 60 ? `calc(${100 - left}% + 14px)` : '';

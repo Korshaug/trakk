@@ -4,6 +4,13 @@ import { rides } from '../store.js';
 import { icu } from './icu.js';
 import { slaSammen, formKurve, ukevolum, fordeling, trend, dagsform, eftpForslag, helseSignaler } from './analyse.js';
 import { isoDate, addDays } from '../util.js';
+import { mmp, ftpFunn } from '../kraft.js';
+
+/** Økter med effektkurve. Eldre økter uten lagret kurve regnes ut fra målepunktene. */
+export function kraftOkter(trakk) {
+  return trakk.filter((r) => !r.simulert && r.startedAt && (r.stats?.mmp || r.samples?.length))
+    .map((r) => ({ id: r.id, t: r.startedAt, dato: isoDate(new Date(r.startedAt)), navn: r.workout?.name || 'Økt', ramp: r.workout?.meta?.family === 'ramptest', mmp: r.stats?.mmp || mmp(r.samples) }));
+}
 
 let cache = null;
 let cacheKey = '';
@@ -19,6 +26,7 @@ export async function hentAnalyse(idag = isoDate()) {
   const hvilepuls = trend(helse, 'restingHR', { idag });
   const sovn = trend(helse, 'sleepSecs', { idag });
   const na = kurve[kurve.length - 1] || null;
+  const kraft = kraftOkter(trakk);
   cache = {
     idag, akts, helse, kurve,
     uker: ukevolum(akts, { uker: 16, idag }),
@@ -34,6 +42,8 @@ export async function hentAnalyse(idag = isoDate()) {
     },
     dagsform: dagsform({ hrv, hvilepuls, sovn, form: icu.tilkoblet && akts.length ? na : null, idag }),
     eftp: eftpForslag(akts, app.profile.ftp, idag),
+    kraft,
+    ftpFunn: ftpFunn(kraft, app.profile.ftp, idag),
     signaler: icu.tilkoblet ? helseSignaler({ akts, kurve, hrv, hvilepuls, sovn, idag }) : [],
     harGarmin: icuAkt.length > 0 || helse.length > 0,
   };

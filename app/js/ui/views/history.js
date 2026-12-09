@@ -5,7 +5,8 @@ import { rides } from '../../store.js';
 import { pickFolder, folderPermission, writeFile, listFitFiles, folderSupported } from '../../files/folder.js';
 import { backupToFolder } from '../../ride.js';
 import { OPPLEVELSE } from '../../plan/progress.js';
-import { fmtDateTime, fmtDuration, fmtNum } from '../../util.js';
+import { fmtDateTime, fmtDuration, fmtNum, fmtDate, isoDate } from '../../util.js';
+import { status as merkeStatus } from '../../merker.js';
 
 export function renderHistory(root) {
   const draw = async () => {
@@ -33,6 +34,7 @@ export function renderHistory(root) {
         </div>` : `<div class="empty"><h3>Ingen økter ennå</h3><p class="prose">Når du har fullført en økt, lagres den her og som .fit-fil i mappa di. Fila kan lastes opp til intervals.icu, Strava eller Garmin Connect.</p><a class="btn primary" href="#/okter">Finn en økt</a></div>`}
       </section>
       <aside class="stack">
+        ${merkePanel()}
         <section class="panel">
           <div class="panel-head"><h2 class="h-sec">Lagringsmappe</h2></div>
           ${!folderSupported() ? `<p class="prose">Denne nettleseren kan ikke skrive til mapper. Bruk Chrome på Macen. Du kan fortsatt laste ned hver .fit-fil.</p>` : app.folder ? `
@@ -74,4 +76,20 @@ export function renderHistory(root) {
     } catch (err) { if (err.name !== 'AbortError') toast(err.message, 'bad'); }
   });
   draw();
+}
+
+function merkePanel() {
+  const st = merkeStatus({ rides: app.rides, ftpHistory: app.ftpHistory, plan: app.plan, eget: app.settings.ukemaal });
+  const n = st.merker.filter((m) => m.oppnadd).length;
+  const fmtV = (m) => `${fmtNum(m.verdi, m.enhet === 't' ? 1 : 0)}${m.enhet ? ' ' + m.enhet : ''} av ${fmtNum(m.mal)}${m.enhet ? ' ' + m.enhet : ''}`;
+  return `<section class="panel" id="merker" aria-labelledby="merker-h">
+    <div class="panel-head"><h2 class="h-sec" id="merker-h">Merker</h2><span class="small muted">${n} av ${st.merker.length} · trinn ${st.trinn.trinn} · ${fmtNum(st.xp)} XP</span></div>
+    <ul class="merke-grid">${st.merker.map((m) => `<li class="merke${m.oppnadd ? ' tatt' : ''}">
+      ${icon(m.ikon, { size: 20, bold: true })}
+      <div><b>${esc(m.navn)}</b><span class="small muted">${esc(m.tekst)}</span>
+      ${m.oppnadd ? `<span class="small">${m.oppnadd.rideId ? `<a href="#/okt/${m.oppnadd.rideId}">${esc(fmtDate(isoDate(new Date(m.oppnadd.t)), true))}</a>` : esc(fmtDate(isoDate(new Date(m.oppnadd.t)), true))}</span>`
+        : `<span class="merke-bar" aria-hidden="true"><i style="width:${Math.round(m.andel * 100)}%"></i></span><span class="small muted num">${fmtV(m)}</span>`}</div>
+    </li>`).join('')}</ul>
+    <p class="small muted" style="margin-top:var(--s4)">XP: 10 per minutt, 50 for en planlagt økt og 100 per merke. Rekka teller uker på rad med ukemålet nådd. Simulerte økter teller ikke.</p>
+  </section>`;
 }

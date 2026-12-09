@@ -212,6 +212,20 @@ export const SOURCES = {
     funn: 'Voksne bør sove minst 7 timer per natt. Mindre enn det henger sammen med dårligere helse og prestasjon, og idrettsutøvere kan trenge mer.',
     type: 'konsensus',
   },
+  monod1965: {
+    kort: 'Monod og Scherrer 1965',
+    full: 'Monod H, Scherrer J. The work capacity of a synergic muscular group. Ergonomics. 1965;8(3):329–338.',
+    url: 'https://doi.org/10.1080/00140136508930810',
+    funn: 'Arbeidet en muskelgruppe klarer før utmattelse, øker lineært med tiden: en fast «kritisk effekt» pluss en begrenset reserve over den (W′). Grunnlaget for kritisk effekt-modellen.',
+    type: 'studie',
+  },
+  jones2010: {
+    kort: 'Jones mfl. 2010',
+    full: 'Jones AM, Vanhatalo A, Burnley M, Morton RH, Poole DC. Critical power: implications for determination of VO2max and exercise tolerance. Med Sci Sports Exerc. 2010;42(10):1876–1890.',
+    url: 'https://doi.org/10.1249/MSS.0b013e3181d9cf7f',
+    funn: 'Kritisk effekt markerer grensen mellom tung og svært tung belastning: over den stiger oksygenopptaket mot maks og W′ tømmes. Kan anslås fra flere maksinnsatser på 2–15 minutter.',
+    type: 'oversikt',
+  },
   coggan: {
     kort: 'Allen og Coggan',
     full: 'Allen H, Coggan AR. Training and Racing with a Power Meter. 3. utg. VeloPress; 2019.',

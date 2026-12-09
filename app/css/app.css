@@ -590,6 +590,88 @@ details.tbl summary { cursor: pointer; color: var(--ink-3); font-size: 14px; wid
 details.tbl summary:hover { color: var(--ink); }
 details.tbl table { margin-top: var(--s3); }
 
+/* ---------- prognose, effektkurve, nivåer ---------- */
+.fchart .prog { opacity: 0.55; }
+.fchart .prog-band { fill: color-mix(in oklch, var(--ink) 4%, transparent); }
+.fchart .idag { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+.fchart .prog-l { position: absolute; top: 0; transform: translate(6px, -2px); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); pointer-events: none; }
+.prog-txt { margin-top: var(--s6); padding: var(--s3) var(--s4); background: var(--bg-3); border-left: 3px solid var(--ink-3); color: var(--ink-2); max-width: 78ch; }
+.prog-txt .label { display: block; margin-bottom: 2px; }
+.fchart.kraft { margin-bottom: var(--s5); }
+.fchart .xl.forst { transform: none; }
+.fchart .xl.sist { transform: translateX(-100%); }
+.fchart .ln-cp { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 1 4; stroke-linecap: round; }
+.tid-legend i.ln.dot { border-top: 2px dotted var(--ink-3); }
+.ftp-funn { border-top: 4px solid var(--z4); }
+.ftp-funn .h-sec { display: inline-flex; gap: var(--s2); align-items: center; }
+.ftp-funn .h-sec .ico { color: var(--z4); }
+.niva-list { display: grid; gap: var(--s3); margin-top: var(--s2); }
+.niva-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 36px 40px; gap: var(--s3); align-items: center; }
+.niva-row .nm { font-size: 14px; color: var(--ink-2); }
+.niva-bar { position: relative; height: 8px; background: var(--bg-3); }
+.niva-bar i { position: absolute; inset: 0 auto 0 0; background: var(--c); }
+.niva-row b { text-align: right; }
+.niva-row .opp { color: var(--ok); text-align: right; }
+.niva-row .ned { color: var(--bad); text-align: right; }
+.niva-row .muted { text-align: right; }
+
+/* ---------- ruter ---------- */
+.hoyde { display: block; width: 100%; }
+.hoyde .h-area { fill: color-mix(in oklch, var(--ink) 14%, transparent); }
+.hoyde .h-ln { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
+.hoyde .h-sg { fill: color-mix(in oklch, var(--ink) 6%, transparent); }
+.hoyde.mini { width: 150px; height: 40px; }
+.hoyde.prep-h { height: 80px; margin: var(--s2) 0; }
+.hoyde.lib-h { height: 140px; }
+.sum-h .hoyde { height: 90px; margin: var(--s2) 0 var(--s4); }
+.rute-sum .h-sec { display: inline-flex; gap: var(--s2); align-items: center; }
+.rute-sum .tag.mal { gap: 6px; }
+.r-hwrap { position: relative; height: 100%; }
+.r-hwrap > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ride-h .h-area { fill: color-mix(in oklch, var(--ink) 10%, transparent); }
+.ride-h.done .h-done { fill: color-mix(in oklch, var(--zc, var(--ink)) 55%, transparent); transition: fill 300ms ease; }
+.h-navn { position: absolute; top: 0; transform: translateX(4px); font-size: calc(var(--unit) * 1.9); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+.h-mark { position: absolute; width: calc(var(--unit) * 2.2); height: calc(var(--unit) * 2.2); margin: calc(var(--unit) * -1.1) 0 0 calc(var(--unit) * -1.1); border-radius: 50%; pointer-events: none; }
+.h-mark.meg { background: var(--ink); box-shadow: 0 0 0 calc(var(--unit) * 0.5) var(--bg); }
+.h-mark.ghost { border: calc(var(--unit) * 0.4) solid var(--ink-3); background: var(--bg); }
+.r-ghost { font-size: calc(var(--unit) * 2.4); font-weight: 700; color: var(--ink-2); margin-top: calc(var(--unit) * 0.6); }
+.r-ghost[data-v='foran'] { color: var(--ok); }
+.rute-ride .r-cell.grade .r-val { font-size: min(60cqh, 34cqw); }
+
+/* ---------- uka, XP og merker ---------- */
+.uke-maal { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); flex-wrap: wrap; }
+.uke-tall b { font-size: 26px; font-weight: 750; }
+.uke-maal .ok { color: var(--ok); font-weight: 600; }
+.uke-bar { position: relative; height: 10px; margin-top: var(--s3); background: var(--bg-3); }
+.uke-bar i { position: absolute; inset: 0 auto 0 0; background: var(--ink); transition: width 400ms var(--ease-out, ease-out); }
+.uke-bar.nadd i { background: var(--ok); }
+.uke-rad { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.uke-rad .label { display: block; margin-bottom: 2px; }
+.uke-rad b { font-size: 22px; font-weight: 750; }
+.xp-bar { display: block; position: relative; height: 4px; margin-top: var(--s2); background: var(--bg-3); }
+.xp-bar i { position: absolute; inset: 0 auto 0 0; background: var(--ink-2); }
+.merke-rad { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+.merke-ikon { display: inline-flex; gap: 6px; align-items: center; height: 30px; padding: 0 var(--s2); border: 1px solid var(--line-2); font-size: 13px; font-weight: 600; }
+.reward { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.reward > div { flex: 0 1 340px; padding: var(--s4); background: var(--bg-2); border: 1px solid var(--line); }
+.reward .xp { display: grid; gap: 2px; align-content: start; }
+.reward .xp b { font-size: 26px; font-weight: 750; }
+.reward .merke { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.reward .merke > div { display: grid; gap: 2px; }
+.reward .merke b { font-size: 18px; }
+.reward .merke.ny { border-color: var(--ink-3); }
+.reward .merke.funn { border-top: 3px solid var(--z4); }
+.reward .merke.funn .ico { color: var(--z4); }
+.reward .merke .btn { justify-self: start; }
+.merke-grid { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s2); }
+.merke-grid .merke { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--s3); align-items: start; padding: var(--s3); border: 1px dashed var(--line-2); color: var(--ink-3); }
+.merke-grid .merke > div { display: grid; gap: 2px; }
+.merke-grid .merke b { color: var(--ink-2); font-size: 15px; }
+.merke-grid .merke.tatt { border-style: solid; border-color: var(--line-2); background: var(--bg-3); color: var(--ink); }
+.merke-grid .merke.tatt b { color: var(--ink); }
+.merke-bar { display: block; position: relative; height: 3px; margin: var(--s2) 0 2px; background: var(--bg-3); }
+.merke-bar i { position: absolute; inset: 0 auto 0 0; background: var(--ink-3); }
+
 /* ---------- dynamisk plan ---------- */
 .dyn .prose { max-width: 72ch; }
 .dyn-list { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; }
@@ -646,6 +728,8 @@ details.tbl table { margin-top: var(--s3); }
   .nav a { padding: 0 var(--s2); }
 }
 @media (max-width: 760px) {
+  /* Brede tabeller ruller sidelengs inne i panelet, ikke hele siden. */
+  table.laps { display: block; max-width: 100%; overflow-x: auto; white-space: nowrap; }
   .app-header .bar { grid-template-columns: 1fr auto; height: auto; padding: var(--s3) var(--s4); row-gap: var(--s2); }
   .nav { grid-column: 1 / -1; order: 3; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 85%, transparent); }
   .choice.big, .choice.big span { width: 100%; }

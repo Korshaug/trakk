@@ -12,6 +12,7 @@ import { FAMILIES } from '../../plan/library.js';
 import { icu } from '../../garmin/icu.js';
 import { hentAnalyse } from '../../garmin/data.js';
 import { tilpassetNotis } from './dynamiskUi.js';
+import { status as merkeStatus } from '../../merker.js';
 import { oppdaterPlan, sisteEndringer, hentFolelse, lagreFolelse } from '../../plan/dynamisk.js';
 
 export function renderHome(root) {
@@ -59,6 +60,7 @@ export function renderHome(root) {
     <aside class="stack">
       <div id="home-fb"></div>
       <div id="home-df"></div>
+      ${ukePanel()}
       <section class="panel">
         <div class="panel-head"><h2 class="h-sec">Utstyr</h2></div>
         <div id="home-dev">${deviceRows()}</div>
@@ -67,7 +69,7 @@ export function renderHome(root) {
       <section class="panel">
         <div class="panel-head"><h2 class="h-sec">FTP</h2><a class="small" href="#/innstillinger">Endre</a></div>
         <div class="ftp-big num">${app.profile.ftp}<small>W</small></div>
-        <p class="small muted">${({ rampetest: 'Fra ramptest', manuell: 'Skrevet inn', intervals: 'Fra intervals.icu' })[app.profile.ftpKilde] || 'Standardverdi, ikke målt'}${ftpAge != null ? ` · ${ftpAge === 0 ? 'i dag' : ftpAge + ' dager siden'}` : ''}${app.profile.vekt ? ` · ${fmtNum(app.profile.ftp / app.profile.vekt, 2)} W/kg` : ''}</p>
+        <p class="small muted">${({ rampetest: 'Fra ramptest', manuell: 'Skrevet inn', intervals: 'Fra intervals.icu', funn: 'Funnet i en økt' })[app.profile.ftpKilde] || 'Standardverdi, ikke målt'}${ftpAge != null ? ` · ${ftpAge === 0 ? 'i dag' : ftpAge + ' dager siden'}` : ''}${app.profile.vekt ? ` · ${fmtNum(app.profile.ftp / app.profile.vekt, 2)} W/kg` : ''}</p>
         <div class="btn-row" style="margin-top:var(--s4)"><button class="btn sm" id="ramp-btn">${icon('trend-up', { bold: true, size: 16 })}Ta ramptest</button></div>
       </section>
       ${recentRides()}
@@ -199,5 +201,26 @@ async function visTilbakemelding(root) {
     <h2 class="h-sec" id="hfb-t">Hvordan føltes ${esc(a.navn.toLowerCase())}?</h2>
     <p class="small" style="color:var(--ink-2);margin-top:var(--s2)">${esc(fmtDateTime(a.start))} · ${fmtDuration(a.sek)} fra Garmin. Var den hard, får du en roligere sykkeløkt dagen etter.</p>
     <div class="fb-valg" role="group" aria-label="Hvor hard var den?">${FOLELSE.map(([v, n]) => `<button class="btn sm quiet" data-folelse="${esc(a.icuId)}|${v}">${n}</button>`).join('')}</div>
+  </section>`;
+}
+
+/** Ukemål, rekke, XP og de siste merkene. */
+function ukePanel() {
+  const st = merkeStatus({ rides: app.rides, ftpHistory: app.ftpHistory, plan: app.plan, eget: app.settings.ukemaal });
+  const andel = Math.min(1, st.uke.min / st.uke.maal);
+  const nadd = st.uke.min >= st.uke.maal;
+  const siste = st.merker.filter((m) => m.oppnadd).sort((a, b) => b.oppnadd.t - a.oppnadd.t).slice(0, 4);
+  return `<section class="panel uke-panel" aria-labelledby="uke-h">
+    <div class="panel-head"><h2 class="h-sec" id="uke-h">Uka</h2><a class="small" href="#/historikk">Alle merker</a></div>
+    <div class="uke-maal">
+      <div class="uke-tall"><b class="num">${fmtDuration(st.uke.min * 60)}</b><span class="muted"> av ${fmtDuration(st.uke.maal * 60)}</span></div>
+      <span class="small ${nadd ? 'ok' : 'muted'}">${nadd ? 'Ukemålet er nådd' : st.uke.kilde === 'plan' ? 'Planens økter denne uka' : 'Ditt ukemål'}</span>
+    </div>
+    <div class="uke-bar${nadd ? ' nadd' : ''}" role="progressbar" aria-label="Ukemål" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(andel * 100)}"><i style="width:${(andel * 100).toFixed(1)}%"></i></div>
+    <div class="uke-rad">
+      <div><span class="label">Rekke</span><b class="num">${st.rekke}</b><span class="small muted"> ${st.rekke === 1 ? 'uke' : 'uker'} på rad</span></div>
+      <div><span class="label">Trinn ${st.trinn.trinn}</span><b class="num">${fmtNum(st.xp)}</b><span class="small muted"> XP</span><span class="xp-bar" aria-hidden="true"><i style="width:${Math.round(st.trinn.andel * 100)}%"></i></span></div>
+    </div>
+    ${siste.length ? `<div class="merke-rad" aria-label="Siste merker">${siste.map((m) => `<span class="merke-ikon" title="${esc(m.navn)}: ${esc(m.tekst)}">${icon(m.ikon, { size: 18, bold: true })}<span>${esc(m.navn)}</span></span>`).join('')}</div>` : '<p class="small muted" style="margin-top:var(--s3)">Fullfør en økt for å få det første merket.</p>'}
   </section>`;
 }

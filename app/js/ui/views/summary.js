@@ -13,6 +13,10 @@ import { fmtClock, fmtDateTime, fmtDuration, fmtNum } from '../../util.js';
 import { audio } from '../audio.js';
 import { oppdaterPlan, sisteEndringer } from '../../plan/dynamisk.js';
 import { KIND } from './dynamiskUi.js';
+import { ftpAnslag, effektkurve } from '../../kraft.js';
+import { status as merkeStatus, nyeMerker } from '../../merker.js';
+import { rute as finnRute } from '../../rute/ruter.js';
+import { hoydeSvg, km } from '../ruteSvg.js';
 
 export async function renderSummary(root, { id }) {
   const ride = await rides.get(id);
@@ -22,6 +26,8 @@ export async function renderSummary(root, { id }) {
   const ramp = isRamp ? analyzeRamp(ride) : null;
   const laps = lapRows(ride).filter((l) => l.role !== 'warmup' || l.dur > 120);
   const prevBest = bestBefore(ride);
+  // FTP-funn i akkurat denne økta (bare oppover, se kraft.js).
+  const funn = !isRamp && !ride.simulert && st.mmp ? ftpAnslag(effektkurve([{ id: ride.id, dato: '', mmp: st.mmp }])) : null;
 
   let planEndr = null;
   const draw = (levelInfo = null) => {
@@ -53,6 +59,8 @@ export async function renderSummary(root, { id }) {
       ${ride.compliance != null ? stat('Treff på målet', Math.round(ride.compliance * 100), '%') : ''}
     </div>
 
+    ${ride.rute ? rutePanel(ride) : ''}
+    ${belonning(ride, funn)}
     ${prs.length ? `<div class="levelup" style="margin-top:var(--s4)">${icon('trophy', { size: 28, bold: true })}<div><b>Ny rekord!</b> ${prs.map(([w, v]) => `${esc(winName(+w))}: <b class="num">${v} W</b> <span class="muted">(før ${prevBest[w]} W)</span>`).join(' · ')}</div></div>` : ''}
 
     <section class="panel" style="margin-top:var(--s5)">
@@ -115,6 +123,12 @@ export async function renderSummary(root, { id }) {
         toast(`Lagret ${ride.fitName}`); draw(ride.levelChange);
       } catch (err) { if (err.name !== 'AbortError') toast(err.message, 'bad'); }
     }
+    const fb = e.target.closest('[data-bruk-ftp]');
+    if (fb) {
+      await app.setFtp(+fb.dataset.brukFtp, 'funn');
+      toast(`FTP er satt til ${fb.dataset.brukFtp} W. Øktene regner watt fra den nye verdien.`);
+      draw(ride.levelChange);
+    }
     if (e.target.closest('#accept-ftp')) {
       await app.setFtp(ramp.ftp, 'rampetest');
       toast(`FTP er satt til ${ramp.ftp} W. Alle økter bruker den nye verdien.`);
@@ -127,6 +141,47 @@ export async function renderSummary(root, { id }) {
     }
   });
   draw(ride.levelChange);
+}
+
+/** Ruta: distanse, høydemeter, tid mot rekorden og stigningene. */
+function rutePanel(ride) {
+  const r = ride.rute;
+  const def = finnRute(r.id);
+  const pr = r.pr || { rute: null, segmenter: {} };
+  const snitt = r.tid ? (r.dist / r.tid) * 3.6 : 0;
+  const prTekst = !r.fullfort ? `Avsluttet etter ${km(r.dist)} av ${km(r.lengde)} km. Rekorden teller bare når du kommer i mål.`
+    : pr.rute?.forrige == null ? 'Første tur på ruta. Tida er rekorden og spøkelset ditt neste gang.'
+      : pr.rute.ny ? `Ny rekord, ${fmtClock(pr.rute.forrige - r.tid)} raskere enn ${fmtClock(pr.rute.forrige)}.`
+        : `${fmtClock(r.tid - pr.rute.forrige)} bak rekorden på ${fmtClock(pr.rute.forrige)}.`;
+  return `<section class="panel rute-sum" style="margin-top:var(--s5)" aria-labelledby="rute-h">
+    <div class="panel-head"><h2 class="h-sec" id="rute-h">${icon('path', { size: 18, bold: true })}${esc(r.navn)}</h2>${r.fullfort && pr.rute?.ny && pr.rute.forrige != null ? `<span class="tag mal">${icon('trophy', { size: 14, bold: true })}Ny rekord</span>` : ''}</div>
+    ${def ? `<div class="sum-h">${hoydeSvg(def, { width: 1000, height: 90, cls: 'hoyde' }).svg}</div>` : ''}
+    <div class="stats" style="--cols:4">
+      ${stat('Distanse', km(r.dist), 'km')}
+      ${stat('Høydemeter', r.hm, 'm')}
+      ${stat('Snittfart', fmtNum(snitt, 1), 'km/t')}
+      ${stat('Tid i bevegelse', fmtClock(r.tid))}
+    </div>
+    <p class="prose" style="margin-top:var(--s4)">${esc(prTekst)}</p>
+    ${r.segmenter?.length ? `<table class="laps" style="margin-top:var(--s4)"><thead><tr><th>Stigning</th><th>Tid</th><th>Rekord før</th><th></th></tr></thead><tbody>
+      ${r.segmenter.map((sg) => { const p = pr.segmenter[sg.id] || {}; return `<tr><td>${esc(sg.navn)}</td><td class="num">${fmtClock(sg.tid)}</td><td class="num">${p.forrige != null ? fmtClock(p.forrige) : '–'}</td><td>${p.ny && p.forrige != null ? `<span class="tag sm mal">Rekord</span>` : p.forrige == null ? '<span class="small muted">Første gang</span>' : ''}</td></tr>`; }).join('')}
+    </tbody></table>` : ''}
+    <p class="small muted" style="margin-top:var(--s3)">Treneren fikk ${Math.round((r.vanskelighet ?? 0.5) * 100)} % av stigningen. Farten er regnet fra watt, vekt og luftmotstand.</p>
+  </section>`;
+}
+
+/** Merker, XP og FTP-funn fra denne økta. */
+function belonning(ride, funn) {
+  if (ride.simulert) return '';
+  const st = merkeStatus({ rides: app.rides, ftpHistory: app.ftpHistory, plan: app.plan, eget: app.settings.ukemaal });
+  const nye = nyeMerker(st, ride.id);
+  const xp = Math.round((ride.stats?.durationS || 0) / 60) * 10 + (ride.planSession ? 50 : 0) + nye.length * 100;
+  const visFunn = funn && funn.ftp >= app.profile.ftp * 1.03;
+  return `<div class="reward" style="margin-top:var(--s4)">
+    <div class="xp"><span class="label">Økta ga</span><b class="num">+${fmtNum(xp)} XP</b><span class="small muted">Trinn ${st.trinn.trinn} · ${fmtNum(st.trinn.inn)} av ${fmtNum(st.trinn.behov)}</span><span class="xp-bar" aria-hidden="true"><i style="width:${Math.round(st.trinn.andel * 100)}%"></i></span></div>
+    ${nye.map((m) => `<div class="merke ny">${icon(m.ikon, { size: 22, bold: true })}<div><span class="label">Nytt merke</span><b>${esc(m.navn)}</b><span class="small muted">${esc(m.tekst)}</span></div></div>`).join('')}
+    ${visFunn ? `<div class="merke funn">${icon('trend-up', { size: 22, bold: true })}<div><span class="label">FTP funnet</span><b class="num">${funn.ftp} W</b><span class="small muted">${esc(funn.metode)} (${funn.grunnlag.w} W). Tråkk bruker ${app.profile.ftp} W.</span><button class="btn sm" data-bruk-ftp="${funn.ftp}" style="margin-top:var(--s2)">Bruk ${funn.ftp} W</button></div></div>` : ''}
+  </div>`;
 }
 
 function stat(label, v, unit = '') {
