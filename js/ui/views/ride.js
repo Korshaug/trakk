@@ -5,6 +5,7 @@ import { zoneOf, ZONES, stepFracAt, totalDuration } from '../../workout/model.js
 import { fmtClock, fmtNum } from '../../util.js';
 import { app, confirmDialog, toast } from '../../app.js';
 import { devices } from '../../devices.js';
+import { mountRute } from './ruteRide.js';
 
 const CH_W = 1000;
 const CH_H = 120;
@@ -39,6 +40,7 @@ function nextDesc(p) {
 }
 
 export function mountRide(root, player, { onEnd } = {}) {
+  if (player.rute) return mountRute(root, player, { onEnd });
   const w = player.w;
   const total = totalDuration(w);
   root.innerHTML = `
@@ -292,7 +294,8 @@ export function mountRide(root, player, { onEnd } = {}) {
       const ok = await confirmDialog({ title: 'Avslutte økta?', body: 'Det som er tatt opp så langt, blir lagret som en .fit-fil.', ok: 'Avslutt og lagre', cancel: 'Fortsett å sykle' });
       if (ok) player.finish(true);
     }
-    update();
+    // Etter «Avslutt» er skjermen allerede revet ned.
+    if (player.state !== 'ferdig') update();
   };
   root.querySelector('.r-ctrl').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');

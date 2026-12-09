@@ -1,6 +1,7 @@
 // Nøkkeltall for en gjennomført økt.
 import { summarize, normalizedPower, bestPower } from './fit/fit.js';
 import { treSonerFraWatt } from './garmin/analyse.js';
+import { mmp } from './kraft.js';
 
 export function rideStats(ride) {
   const s = ride.samples || [];
@@ -22,6 +23,7 @@ export function rideStats(ride) {
     durationS: secs,
     best,
     soner3: treSonerFraWatt(s, ftp),
+    mmp: mmp(s),
   };
 }
 

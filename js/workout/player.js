@@ -1,6 +1,8 @@
 // Kjører en strukturert økt: klokke, intervaller, ERG-mål, opptak og runder.
 import { stepStarts, stepWattsAt, totalDuration, locate } from './model.js';
 import { uid } from '../util.js';
+import { steg } from '../rute/fysikk.js';
+import { punktVed } from '../rute/ruter.js';
 
 // Klokke i en Worker, så Chrome ikke struper timeren når fanen ligger i bakgrunnen.
 function makeTicker(fn, ms) {
@@ -26,8 +28,9 @@ export class Player extends EventTarget {
    * @param {object} [o.settings] { autoPause, powerAvg }
    * @param {number} [o.timeScale] bare for tester
    * @param {object} [o.ramp] ramptest-oppsett fra ramp.js
+   * @param {object} [o.rute] fri tur på en rute: { def, masse, vanskelighet (0–1) }
    */
-  constructor({ workout, ftp, devices, audio = null, settings = {}, timeScale = 1, ramp = null }) {
+  constructor({ workout, ftp, devices, audio = null, settings = {}, timeScale = 1, ramp = null, rute = null }) {
     super();
     this.w = workout;
     this.ftp = ftp;
@@ -57,6 +60,21 @@ export class Player extends EventTarget {
     this.beeped = -1;
     this.events = [];
     this.id = uid('okt-');
+    // Rute i SIM-modus: fart og distanse regnes fra effekten, stigningen sendes til treneren.
+    this.rute = rute;
+    if (rute) {
+      this.v = 0;
+      this.rd = 0;
+      const p0 = punktVed(rute.def, 0);
+      this.ruteAlt = p0.alt;
+      this.ruteGrade = p0.grade;
+      this.hm = 0;
+      this.sendtGrade = null;
+      this.sendtT = -99;
+      this.segStart = {};
+      this.segTider = [];
+      this.serie = [0];
+    }
   }
 
   // Virtuell veggklokke (ms). Lik Date.now() når timeScale = 1.
@@ -101,7 +119,8 @@ export class Player extends EventTarget {
 
     // Automatisk pause når du slutter å tråkke (ikke i ramptesten).
     if (this.settings.autoPause && !this.ramp) {
-      const idle = (p1 == null || p1 < 15) && (cad == null || cad < 10);
+      // På ruta: trilling nedover bakken er ikke pause.
+      const idle = (p1 == null || p1 < 15) && (cad == null || cad < 10) && !(this.rute && this.v > 1.5);
       if (this.state === 'kjører') {
         this.idleS = idle ? this.idleS + dt : 0;
         if (this.idleS >= 4 && this.active > 5) this.pause('auto');
@@ -115,6 +134,11 @@ export class Player extends EventTarget {
 
     this.pos += dt;
     this.active += dt;
+
+    if (this.rute) {
+      this._ruteSteg(p1 || 0, dt);
+      if (this.rd >= this.rute.def.lengde) { this._record(); this.finish(false, 'rute'); return; }
+    }
 
     // Ramptest: avslutt når rytteren ikke klarer målet lenger.
     if (this.ramp && this.ramp.check(this, dt)) { this.finish(false, 'ramp'); return; }
@@ -155,6 +179,55 @@ export class Player extends EventTarget {
     this.emit('tick');
   }
 
+  _ruteSteg(watt, dt) {
+    const r = this.rute;
+    const d0 = this.rd;
+    // Små tidssteg, så fysikken er stabil også når klokka går fort (tester) eller fanen har ligget i bakgrunnen.
+    const n = Math.max(1, Math.ceil(dt / 0.25));
+    for (let i = 0; i < n; i++) {
+      this.v = steg(this.v, watt, this.ruteGrade, dt / n, { m: r.masse });
+      this.rd = Math.min(r.def.lengde, this.rd + this.v * (dt / n));
+      const p = punktVed(r.def, this.rd);
+      if (p.alt > this.ruteAlt) this.hm += p.alt - this.ruteAlt;
+      this.ruteAlt = p.alt;
+      this.ruteGrade = p.grade;
+    }
+    this._sendGrade(false);
+    const v = Math.max(0.1, this.v);
+    for (const sg of r.def.stigninger) {
+      if (d0 < sg.fra && this.rd >= sg.fra) {
+        this.segStart[sg.id] = this.active - (this.rd - sg.fra) / v;
+        this.emit('segment', { kind: 'start', seg: sg });
+      }
+      if (this.segStart[sg.id] != null && d0 < sg.til && this.rd >= sg.til) {
+        const tid = this.active - (this.rd - sg.til) / v - this.segStart[sg.id];
+        delete this.segStart[sg.id];
+        this.segTider.push({ id: sg.id, navn: sg.navn, tid: Math.round(tid) });
+        this.emit('segment', { kind: 'slutt', seg: sg, tid: Math.round(tid) });
+      }
+    }
+  }
+
+  /** Stigningen til treneren, skalert med stigningsfølelsen. Sendes ved endring, og minst hvert 10. sekund. */
+  _sendGrade(force) {
+    const g = Math.round(this.ruteGrade * this.rute.vanskelighet * 10) / 10;
+    const lenge = this.active - this.sendtT;
+    if (force || this.sendtGrade == null || (Math.abs(g - this.sendtGrade) >= 0.3 && lenge >= 1) || lenge >= 10) {
+      this.sendtGrade = g;
+      this.sendtT = this.active;
+      this.dev.setFree(g);
+    }
+  }
+
+  /** Stigningsfølelse i trinn på 25 % (0–100 %). */
+  adjustDifficulty(delta) {
+    if (!this.rute) return;
+    this.rute.vanskelighet = Math.min(1, Math.max(0, Math.round((this.rute.vanskelighet + delta) * 4) / 4));
+    this.events.push({ t: this.vnow(), type: 'stigningsfolelse', value: this.rute.vanskelighet });
+    if (this.state === 'kjører') this._sendGrade(true);
+    this.emit('intensity');
+  }
+
   _nextDiffers() {
     const n = this.nextStep;
     if (!n) return true;
@@ -169,9 +242,9 @@ export class Player extends EventTarget {
     const hr = this.dev.heartRate().hr;
     const cad = this.dev.cadenceNow();
     const kmh = this.dev.speedNow() || 0;
-    const ms = kmh / 3.6;
-    this.dist += ms;
-    const tgt = this.targetWatts();
+    const ms = this.rute ? this.v : kmh / 3.6;
+    this.dist = this.rute ? this.rd : this.dist + ms;
+    const tgt = this.rute ? null : this.targetWatts();
     const sample = {
       t: this.sampleClock,
       power: p == null ? 0 : Math.round(p),
@@ -181,7 +254,12 @@ export class Player extends EventTarget {
       dist: this.dist,
       target: tgt,
     };
+    if (this.rute) {
+      sample.alt = Math.round(this.ruteAlt * 10) / 10;
+      sample.grade = Math.round(this.ruteGrade * 10) / 10;
+    }
     this.sampleClock += 1000;
+    if (this.rute && this.samples.length % 10 === 9) this.serie.push(Math.round(this.rd));
     this.samples.push(sample);
     const st = this.stepStats[this.stepIndex];
     if (tgt != null) { st.sumP += sample.power; st.sumT += tgt; st.n++; }
@@ -199,7 +277,10 @@ export class Player extends EventTarget {
     this.stepIndex = index;
     this.beeped = -1;
     const s = this.step;
-    if (s.type === 'free' || s.type === 'max') {
+    if (this.rute) {
+      this.lastErg = null;
+      this._sendGrade(true);
+    } else if (s.type === 'free' || s.type === 'max') {
       this.lastErg = null;
       this.dev.setFree(0);
     } else {
@@ -217,6 +298,7 @@ export class Player extends EventTarget {
     this.pauseReason = reason;
     this.idleS = 0; this.moveS = 0;
     this.pauses.push({ start: this.vnow(), end: null, reason });
+    if (this.rute) this.v = 0;
     // Lett motstand mens du står i ro, så det ikke er tungt å starte igjen.
     this.dev.setFree(0);
     this.emit('state');
@@ -239,7 +321,7 @@ export class Player extends EventTarget {
   togglePause() { if (this.state === 'kjører') this.pause('manuell'); else if (this.state === 'pause') this.resume(); }
 
   next() {
-    if (this.state === 'ferdig') return;
+    if (this.state === 'ferdig' || this.rute) return;
     if (this.stepIndex >= this.w.steps.length - 1) { this.finish(true); return; }
     this.stepStats[this.stepIndex].skipped = this.stepRemaining > 5;
     this.events.push({ t: this.vnow(), type: 'neste', from: this.stepIndex });
@@ -249,7 +331,7 @@ export class Player extends EventTarget {
   }
 
   prev() {
-    if (this.state === 'ferdig') return;
+    if (this.state === 'ferdig' || this.rute) return;
     const target = this.tInStep > 3 || this.stepIndex === 0 ? this.stepIndex : this.stepIndex - 1;
     this.events.push({ t: this.vnow(), type: 'forrige', from: this.stepIndex });
     this.pos = this.starts[target];
@@ -307,7 +389,13 @@ export class Player extends EventTarget {
       total: this.total,
       completion: this.total ? Math.min(1, this.pos / this.total) : 1,
       skippedSteps: this.stepStats.filter((x) => x.skipped).length,
-      compliance,
+      compliance: this.rute ? null : compliance,
+      rute: this.rute ? {
+        id: this.rute.def.id, navn: this.rute.def.navn, lengde: this.rute.def.lengde,
+        dist: Math.round(this.rd), hm: Math.round(this.hm), tid: Math.round(this.active),
+        fullfort: this.rd >= this.rute.def.lengde - 1, segmenter: this.segTider,
+        serie: [...this.serie, Math.round(this.rd)], vanskelighet: this.rute.vanskelighet,
+      } : null,
     };
   }
 }

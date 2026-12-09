@@ -14,7 +14,10 @@ import { audio, unlockAudio, setSound } from './ui/audio.js';
 import { icon, esc } from './ui/dom.js';
 import { profileSvg } from './ui/chart.js';
 import { workoutLoad, totalDuration } from './workout/model.js';
-import { fmtDuration, fmtNum, slug } from './util.js';
+import { fmtDuration, fmtNum, slug, fmtClock, fmtDate, isoDate } from './util.js';
+import { rute as finnRute, anslattTid } from './rute/ruter.js';
+import { hentRekorder, lagreRekorder } from './rute/okt.js';
+import { hoydeSvg, km } from './ui/ruteSvg.js';
 
 let current = null;
 export const isRiding = () => !!current;
@@ -31,6 +34,20 @@ export async function prepareRide(workout, opts = {}) {
   const dlg = document.getElementById('dlg');
   const isRamp = workout.meta?.family === 'ramptest';
   const load = workoutLoad(workout, app.profile.ftp);
+  const ruteDef = opts.rute ? finnRute(opts.rute.id) : null;
+  const rek = ruteDef ? (await hentRekorder())[ruteDef.id] || null : null;
+  let vansk = app.settings.stigningsfolelse ?? 0.5;
+  const masse = (app.profile.vekt || 75) + 8;
+  const ruteHode = () => {
+    const anslag = anslattTid(ruteDef, app.profile.ftp * 0.75, masse);
+    return `<h2 class="h-sec">${esc(ruteDef.navn)}</h2>
+        ${hoydeSvg(ruteDef, { width: 600, height: 80, cls: 'hoyde prep-h' }).svg}
+        <p class="small muted">${km(ruteDef.lengde)} km · ${ruteDef.hm} høydemeter · rundt ${fmtClock(anslag)} på 75 % av FTP</p>
+        <div class="field"><span class="label-text">Stigning på treneren</span>
+          <div class="choices" role="radiogroup" aria-label="Stigning på treneren">${[0.25, 0.5, 0.75, 1].map((v) => `<label class="choice"><input type="radio" name="vanskelighet" value="${v}" ${v === vansk ? 'checked' : ''}><span>${v * 100} %</span></label>`).join('')}</div>
+          <span class="small muted">Hvor mye av bakken du kjenner i pedalene. 50 % er vanlig på en smarttrener; farten regnes alltid med full stigning.</span></div>
+        <p class="small">${rek?.beste ? `Rekorden din er <b class="num">${fmtClock(rek.beste.tid)}</b> (${esc(fmtDate(isoDate(new Date(rek.beste.dato)), true))}). Spøkelset sykler den turen ved siden av deg.` : 'Første tur på ruta: tida di blir rekorden og spøkelset neste gang.'}</p>`;
+  };
   const render = () => {
     const t = devices.trainerStatus;
     const hr = devices.heartRate();
@@ -38,12 +55,12 @@ export async function prepareRide(workout, opts = {}) {
     dlg.innerHTML = `
     <form method="dialog" class="prep">
       <div class="dlg-body">
-        <h2 class="h-sec">${esc(workout.name)}</h2>
+        ${ruteDef ? ruteHode() : `<h2 class="h-sec">${esc(workout.name)}</h2>
         ${profileSvg(workout, { ftp: app.profile.ftp, width: 600, height: 70 })}
-        <p class="small muted">${fmtDuration(totalDuration(workout))}${isRamp ? '' : ` · TSS ${load.tss} · FTP ${app.profile.ftp} W`}</p>
+        <p class="small muted">${fmtDuration(totalDuration(workout))}${isRamp ? '' : ` · TSS ${load.tss} · FTP ${app.profile.ftp} W`}</p>`}
         <div>
           <div class="dev-row">
-            ${icon('bluetooth-connected')}<div><div class="nm">Trener</div><div class="st ${t === 'tilkoblet' ? 'ok' : 'warn'}">${t === 'tilkoblet' ? esc(devices.trainerName) + ' er tilkoblet' : 'Ikke tilkoblet. Uten trener får du ikke ERG.'}</div></div>
+            ${icon('bluetooth-connected')}<div><div class="nm">Trener</div><div class="st ${t === 'tilkoblet' ? 'ok' : 'warn'}">${t === 'tilkoblet' ? esc(devices.trainerName) + ' er tilkoblet' : (ruteDef ? 'Ikke tilkoblet. Uten trener kjenner du ikke bakkene.' : 'Ikke tilkoblet. Uten trener får du ikke ERG.')}</div></div>
             ${t === 'tilkoblet' ? '' : `<button type="button" class="btn sm" data-p="trainer">Koble til</button>`}
           </div>
           <div class="dev-row">
@@ -67,6 +84,7 @@ export async function prepareRide(workout, opts = {}) {
   const onStatus = () => { if (dlg.open) render(); };
   devices.addEventListener('status', onStatus);
   const hrTimer = setInterval(onStatus, 2000);
+  dlg.onchange = (e) => { if (e.target.name === 'vanskelighet') vansk = +e.target.value; };
   dlg.onclick = async (e) => {
     const b = e.target.closest('[data-p]');
     if (!b) return;
@@ -83,7 +101,13 @@ export async function prepareRide(workout, opts = {}) {
   devices.removeEventListener('status', onStatus);
   clearInterval(hrTimer);
   dlg.onclick = null;
+  dlg.onchange = null;
   if (answer !== 'start') return;
+  if (ruteDef) {
+    app.settings.stigningsfolelse = vansk;
+    app.saveSettings();
+    opts = { ...opts, rute: { def: ruteDef, masse, vekt: app.profile.vekt || null, vanskelighet: vansk, spokelse: rek?.beste?.serie || null, rekorder: rek } };
+  }
 
   // Brukerklikket gir lov til lyd, mappe og fullskjerm.
   unlockAudio();
@@ -103,6 +127,7 @@ export function startRide(workout, opts = {}) {
     settings: { autoPause: app.settings.autoPause },
     timeScale: app.timeScale,
     ramp: isRamp ? rampChecker() : null,
+    rute: opts.rute?.def ? opts.rute : null,
   });
   const root = document.getElementById('ride');
   document.body.classList.add('riding');
@@ -145,6 +170,8 @@ export async function saveRide(ride, opts = {}) {
     feedback: null,
     early: !!opts.early,
   };
+  // Ruter: rekorder for hele ruta og stigningene (lagres på økta som rute.pr).
+  if (rec.rute) await lagreRekorder(rec).catch(() => {});
   // Til mappa
   if (app.folder) {
     try {

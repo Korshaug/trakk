@@ -26,7 +26,7 @@ export function renderSettings(root) {
             </div>
             <p class="small muted">Alle økter regner watt fra FTP. Du kan også ta en ramptest fra hjem-skjermen.</p>
           </form>
-          ${app.ftpHistory.length ? `<h3 class="h-small" style="margin-top:var(--s5)">Tidligere FTP</h3><div class="list">${[...app.ftpHistory].reverse().slice(0, 8).map((f) => `<div class="row" style="grid-template-columns:1fr auto auto;cursor:default"><span class="small">${esc(fmtDateTime(f.t))}</span><span class="small muted">${{ rampetest: 'Ramptest', manuell: 'Skrevet inn', intervals: 'Fra intervals.icu' }[f.kilde] || 'Skrevet inn'}</span><span class="num"><b>${f.ftp}</b> W</span></div>`).join('')}</div>` : ''}
+          ${app.ftpHistory.length ? `<h3 class="h-small" style="margin-top:var(--s5)">Tidligere FTP</h3><div class="list">${[...app.ftpHistory].reverse().slice(0, 8).map((f) => `<div class="row" style="grid-template-columns:1fr auto auto;cursor:default"><span class="small">${esc(fmtDateTime(f.t))}</span><span class="small muted">${{ rampetest: 'Ramptest', manuell: 'Skrevet inn', intervals: 'Fra intervals.icu', funn: 'Funnet i en økt' }[f.kilde] || 'Skrevet inn'}</span><span class="num"><b>${f.ftp}</b> W</span></div>`).join('')}</div>` : ''}
         </section>
 
         <section class="panel">
@@ -36,6 +36,7 @@ export function renderSettings(root) {
           <div class="toggle"><label for="landskap"><b>Start i landskapsvisning</b><br><span class="small muted">Bytt når som helst med L under økta</span></label><input type="checkbox" class="switch" id="landskap" ${s.visning === 'landskap' ? 'checked' : ''}></div>
           <div class="toggle"><span><b>Watt vises som snitt over</b></span>
             <div class="choices">${[1, 3, 5].map((n) => `<label class="choice"><input type="radio" name="wattSnitt" value="${n}" ${s.wattSnitt === n ? 'checked' : ''}><span>${n} s</span></label>`).join('')}</div></div>
+          <div class="toggle"><label for="ukemaal"><b>Ukemål uten plan</b><br><span class="small muted">Minutter per uke. Med en plan er målet planens økter den uka.</span></label><input class="input num sm" type="number" id="ukemaal" min="30" max="1500" step="15" value="${s.ukemaal ?? 180}" style="width:96px"></div>
         </section>
 
         <section class="panel">
@@ -94,6 +95,7 @@ export function renderSettings(root) {
     else if (id === 'landskap') s.visning = e.target.checked ? 'landskap' : 'tall';
     else if (id === 'simulator') s.simulator = e.target.checked;
     else if (e.target.name === 'wattSnitt') s.wattSnitt = +e.target.value;
+    else if (id === 'ukemaal') { const v = Math.round(+e.target.value); if (!(v >= 30 && v <= 1500)) { toast('Ukemålet må være mellom 30 og 1500 minutter.', 'warn'); return; } s.ukemaal = v; toast(`Ukemålet er ${v} minutter.`); }
     else if (id === 'import-file') { await importBackup(e.target.files[0]); return; }
     else return;
     await app.saveSettings();

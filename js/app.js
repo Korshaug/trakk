@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = {
   wattSnitt: 3,
   visning: 'tall', // 'tall' | 'landskap'
   simulator: false,
+  ukemaal: 180, // minutter når planen ikke har økter den uka
 };
 
 export const app = {

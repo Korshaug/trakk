@@ -301,7 +301,7 @@ export function createScene(container, player) {
     const dt = Math.min(0.1, (t - last) / 1000);
     last = t;
     const moving = player.state === 'kjører';
-    const kmh = moving ? devices.speedNow() || 0 : 0;
+    const kmh = moving ? (player.rute ? player.v * 3.6 : devices.speedNow() || 0) : 0;
     const rpm = moving ? devices.cadenceNow() || 0 : 0;
     speed += (kmh / 3.6 - speed) * Math.min(1, dt * 1.5);
     cad += (rpm - cad) * Math.min(1, dt * 3);
