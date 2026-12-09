@@ -1,6 +1,6 @@
 // Innstillinger: FTP, økt-skjermen, utstyr og data.
 import { icon, esc } from '../dom.js';
-import { app, toast, confirmDialog } from '../../app.js';
+import { app, toast, confirmDialog, VERSJON } from '../../app.js';
 import { kv, rides, clearAll } from '../../store.js';
 import { download } from '../../files/folder.js';
 import { devices } from '../../devices.js';
@@ -63,12 +63,16 @@ export function renderSettings(root) {
           <p><b>Pulsen</b> kommer først via broen i treneren. Kommer det ingen puls etter noen sekunder, koble pulsbeltet direkte. Garmin Fenix kan også sende puls hvis du slår på «Send puls» på klokka.</p>
           <p><b>Huske enheter:</b> Chrome kan koble til igjen uten å spørre hvis du slår på <code>chrome://flags/#enable-web-bluetooth-new-permissions-backend</code>.</p>
           <p><b>TV-en:</b> Speil skjermen med AirPlay (Kontrollsenter → Skjermspeiling) eller koble til med HDMI. Trykk F under økta for fullskjerm. Tallene er laget for å leses fra tre meter.</p>
-          <p><b>Tastatur under økta:</b> mellomrom = pause, piltaster ← → = forrige og neste intervall, ↑ ↓ = intensitet ±1 %, L = landskap, F = fullskjerm.</p>
+          <p><b>Tastatur under økta:</b> mellomrom = pause, piltaster ← → = forrige og neste intervall, ↑ ↓ = intensitet ±1 %, L = landskap, F = fullskjerm. På ruter gir ↑ ↓ mer eller mindre stigning i pedalene.</p>
         </section>
         <section class="panel">
           <div class="panel-head"><h2 class="h-sec">Simulert trener</h2></div>
           <div class="toggle"><label for="simulator"><b>Bruk simulator når ingen trener er koblet til</b><br><span class="small muted">For å prøve appen og økt-skjermen uten utstyr. Øktene lagres som vanlig.</span></label><input type="checkbox" class="switch" id="simulator" ${s.simulator ? 'checked' : ''}></div>
           <div class="btn-row" style="margin-top:var(--s3)"><button class="btn sm quiet" id="sim-now" ${devices.trainerStatus === 'tilkoblet' ? 'disabled' : ''}>Koble til simulatoren nå</button></div>
+        </section>
+        <section class="panel" aria-labelledby="om-h">
+          <div class="panel-head"><h2 class="h-sec" id="om-h">Om Tråkk</h2><span class="small muted num">Versjon ${VERSJON}</span></div>
+          <p class="small">Nytt i ${VERSJON}: planen tilpasser seg dagsformen og hvordan øktene kjennes, ruter med bakker i SIM-modus, effektkurve med kritisk effekt, FTP-funn fra vanlige økter, formprognose, nivåer per energisystem, merker, XP og ukemål.</p>
         </section>
       </aside>
     </div>`;

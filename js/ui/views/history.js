@@ -5,7 +5,7 @@ import { rides } from '../../store.js';
 import { pickFolder, folderPermission, writeFile, listFitFiles, folderSupported } from '../../files/folder.js';
 import { backupToFolder } from '../../ride.js';
 import { OPPLEVELSE } from '../../plan/progress.js';
-import { fmtDateTime, fmtDuration, fmtNum, fmtDate, isoDate } from '../../util.js';
+import { fmtDateTime, fmtDuration, fmtNum, fmtDate, isoDate, DAGER_KORT } from '../../util.js';
 import { status as merkeStatus } from '../../merker.js';
 
 export function renderHistory(root) {
@@ -22,8 +22,8 @@ export function renderHistory(root) {
       <section>
         ${list.length ? `<div class="list ride-list">
           <div class="row head" aria-hidden="true"><span class="label">Dato</span><span class="label">Økt</span><span class="label">Tid</span><span class="label">NP</span><span class="label">TSS</span><span class="label">Puls</span><span class="label">Kjentes</span></div>
-          ${list.map((r) => `<a class="row" href="#/okt/${r.id}" style="text-decoration:none">
-            <span class="small">${esc(fmtDateTime(r.startedAt))}</span>
+          ${list.map((r, i) => `${mndHode(list, i)}<a class="row" href="#/okt/${r.id}" style="text-decoration:none">
+            <span class="small" title="${esc(fmtDateTime(r.startedAt))}">${esc(kortDato(r.startedAt))}</span>
             <span><span class="nm">${esc(r.workout.name)}</span>${r.simulert ? ' <span class="tag">Simulert</span>' : ''}${r.fileSaved ? '' : `<br><span class="sub" style="color:var(--warn)">.fit ikke lagret i mappa</span>`}</span>
             <span class="num">${fmtDuration(r.stats?.durationS || 0)}</span>
             <span class="num">${r.stats?.np ?? '–'}</span>
@@ -92,4 +92,24 @@ function merkePanel() {
     </li>`).join('')}</ul>
     <p class="small muted" style="margin-top:var(--s4)">XP: 10 per minutt, 50 for en planlagt økt og 100 per merke. Rekka teller uker på rad med ukemålet nådd. Simulerte økter teller ikke.</p>
   </section>`;
+}
+
+const MANED = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
+const mndNokkel = (ms) => { const d = new Date(ms); return d.getFullYear() * 12 + d.getMonth(); };
+
+/** «man. 7. des. 18:00» */
+function kortDato(ms) {
+  const d = new Date(ms);
+  return `${DAGER_KORT[(d.getDay() + 6) % 7].toLowerCase()}. ${fmtDate(isoDate(d))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Overskrift før første økt i hver måned, med antall, tid og TSS for måneden. */
+function mndHode(list, i) {
+  const k = mndNokkel(list[i].startedAt);
+  if (i > 0 && mndNokkel(list[i - 1].startedAt) === k) return '';
+  const mnd = list.filter((r) => mndNokkel(r.startedAt) === k);
+  const d = new Date(list[i].startedAt);
+  const tid = mnd.reduce((a, r) => a + (r.stats?.durationS || 0), 0);
+  const tss = mnd.reduce((a, r) => a + (r.stats?.tss || 0), 0);
+  return `<div class="row mnd"><h3 class="label">${MANED[d.getMonth()]} ${d.getFullYear()}</h3><span class="small muted">${mnd.length} ${mnd.length === 1 ? 'økt' : 'økter'} · ${fmtDuration(tid)} · TSS ${fmtNum(tss, 0)}</span></div>`;
 }
