@@ -34,6 +34,15 @@ speilet til TV-en med AirPlay eller HDMI. Ingenting å installere.
   gøy-score som påvirker hvilke økter planen velger.
 - **Stagnasjonshjelper** som ser etter tegn i historikken og stiller spørsmål om søvn, stress, mat,
   sykdom og variasjon, med tiltak og kilder.
+- **Dynamisk plan** (0.2): de neste øktene flyttes, lettes eller byttes ut fra dagsformen fra Garmin,
+  «Hvordan føltes økta?», annen trening og dager du er borte. Hver endring står med grunn og kilde, og kan angres.
+- **Ruter i SIM-modus** (0.2): fire oppdiktede ruter med høydeprofil. Treneren får stigningen (FTMS `0x11`,
+  valgfri stigningsfølelse 25–100 %), farten regnes fra watt, vekt og luftmotstand. Stigningstider, rekorder,
+  spøkelse fra beste tur, og høyde og stigning i .fit-fila.
+- **Effektkurve og FTP-funn** (0.2): beste snitt fra 5 s til 60 min, kritisk effekt og W′, og forslag om
+  høyere FTP fra beste 20 eller 8 minutter i vanlige økter (aldri nedover, aldri fra ramptest).
+- **Formprognose** (0.2): fitness, tretthet og form tre uker fram fra planen og den faste andre treningen.
+- **Merker, XP, trinn, ukemål og rekke** (0.2), regnet fra historikken.
 
 ## Forskningsgrunnlaget
 
@@ -75,6 +84,10 @@ npm install                       # playwright-core og @garmin/fitsdk
 node --test kjerne.test.mjs       # plan, bibliotek, FTMS-tolking, FIT (dekodes med Garmins FIT SDK)
 node e2e.mjs                      # hele flyten i Chrome med en etterlignet JetBlack-trener
 node tv.mjs                       # skjermbilder av økt-skjermen i 1080p, 720p og 16:10
+node garmin.mjs                   # intervals.icu-koblingen mot en etterlignet API
+node dynamisk.mjs                 # planen som tilpasser seg dagsform, tilbakemelding og bortedager
+node rute.mjs                     # ruter i SIM-modus: stigning til treneren, rekorder, spøkelse, .fit med høyde
+node visuell.mjs                  # skjermbilder av alle sidene i 1440 og 390 px med realistiske data
 node server.mjs 8080              # kjør appen lokalt på http://localhost:8080/
 node live.mjs                     # røyktest mot den publiserte sida
 ```
@@ -96,6 +109,20 @@ photocraft-cli run blender/render/hero-graded.png --cmd image.imageSize --params
 Logoen på drakten er bygget som geometri fra `O Korshaug/logo/svg/logo.svg` (årringene) og fonten som ligger i
 den samme fila (Geist SemiBold, `blender/geist-logo.ttf`).
 
+## Endringer
+
+**0.2** (9. desember 2026)
+- Planen tilpasser seg: dagsform fra Garmin, «Hvordan føltes økta?» (opplevelse, anstrengelse 0–10, gøy),
+  annen trening og bortedager. Endringene vises med grunn og kilde på I dag og i planen.
+- Ruter i SIM-modus med stigninger, rekorder, spøkelse og høydeprofil på TV-skjermen.
+- Effektkurve, kritisk effekt, FTP-funn, formprognose og nivåer per energisystem på Form.
+- Merker, XP, trinn, ukemål og rekke på I dag, i Historikk og etter økta.
+- Designløft: «Denne uka» samlet i ett panel, uka som liste på mobil, historikk med månedsoverskrifter,
+  ingen sidelengs rulling på smale skjermer.
+
+**0.1** (8. desember 2026): ERG-økter, TV-skjerm, .fit, .zwo, ramptest, regelmotorplan med kilder,
+landskapsvisning, Garmin via intervals.icu.
+
 ## Publisere en ny versjon
 
 ```sh
@@ -104,11 +131,11 @@ git push
 git subtree push --prefix app origin gh-pages   # GitHub Pages oppdateres etter et minutt
 ```
 
-Øk `CACHE` i `app/sw.js` når du vil at alle skal få den nye versjonen med en gang.
+Øk `CACHE` i `app/sw.js` og `VERSJON` i `app/js/app.js` når du lager en ny versjon.
 
 ## Senere
 
-intervals.icu (planen inn, dagens økt ut, opplasting, historikk), Garmin-restitusjonsdata via intervals.icu,
+Planen ut til intervals.icu (og videre til Garmin-klokka), flere og lengre ruter, gruppeøkter,
 og eventuelt AI i tillegg til regelmotoren.
 
 ## Lisenser

@@ -4,6 +4,9 @@ import { initialLevels } from './plan/progress.js';
 import { getFolder, folderPermission } from './files/folder.js';
 import { icon, esc } from './ui/dom.js';
 
+/** Versjonen som vises i Innstillinger. Øk sammen med CACHE i sw.js. */
+export const VERSJON = '0.2';
+
 export const DEFAULT_SETTINGS = {
   lyd: true,
   autoPause: true,

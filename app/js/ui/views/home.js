@@ -55,12 +55,11 @@ export function renderHome(root) {
   <div class="grid-2">
     <div class="stack">
       ${todayHtml}
-      ${weekStrip()}
+      ${ukePanel()}
     </div>
     <aside class="stack">
       <div id="home-fb"></div>
       <div id="home-df"></div>
-      ${ukePanel()}
       <section class="panel">
         <div class="panel-head"><h2 class="h-sec">Utstyr</h2></div>
         <div id="home-dev">${deviceRows()}</div>
@@ -150,7 +149,7 @@ function weekStrip() {
       <span class="bar" style="background:${bar}"></span>
     </div>`);
   }
-  return `<section class="panel"><div class="panel-head"><h2 class="h-sec">Denne uka</h2>${week ? `<a class="small" href="#/plan">Uke ${week.nr} i planen</a>` : ''}</div><div class="week-strip">${cells.join('')}</div></section>`;
+  return `<div class="week-strip">${cells.join('')}</div>`;
 }
 
 function recentRides() {
@@ -204,23 +203,22 @@ async function visTilbakemelding(root) {
   </section>`;
 }
 
-/** Ukemål, rekke, XP og de siste merkene. */
+/** Denne uka: dagene, ukemålet, rekka, XP og de siste merkene. */
 function ukePanel() {
+  const week = currentWeek(app.plan);
   const st = merkeStatus({ rides: app.rides, ftpHistory: app.ftpHistory, plan: app.plan, eget: app.settings.ukemaal });
   const andel = Math.min(1, st.uke.min / st.uke.maal);
   const nadd = st.uke.min >= st.uke.maal;
   const siste = st.merker.filter((m) => m.oppnadd).sort((a, b) => b.oppnadd.t - a.oppnadd.t).slice(0, 4);
   return `<section class="panel uke-panel" aria-labelledby="uke-h">
-    <div class="panel-head"><h2 class="h-sec" id="uke-h">Uka</h2><a class="small" href="#/historikk">Alle merker</a></div>
-    <div class="uke-maal">
-      <div class="uke-tall"><b class="num">${fmtDuration(st.uke.min * 60)}</b><span class="muted"> av ${fmtDuration(st.uke.maal * 60)}</span></div>
-      <span class="small ${nadd ? 'ok' : 'muted'}">${nadd ? 'Ukemålet er nådd' : st.uke.kilde === 'plan' ? 'Planens økter denne uka' : 'Ditt ukemål'}</span>
-    </div>
-    <div class="uke-bar${nadd ? ' nadd' : ''}" role="progressbar" aria-label="Ukemål" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(andel * 100)}"><i style="width:${(andel * 100).toFixed(1)}%"></i></div>
+    <div class="panel-head"><h2 class="h-sec" id="uke-h">Denne uka</h2>${week ? `<a class="small" href="#/plan">Uke ${week.nr} i planen</a>` : ''}</div>
+    ${weekStrip()}
     <div class="uke-rad">
+      <div class="uke-maal"><span class="label${nadd ? ' ok' : ''}">${nadd ? 'Ukemålet er nådd' : st.uke.kilde === 'plan' ? 'Planens økter' : 'Ditt ukemål'}</span><b class="num">${fmtDuration(st.uke.min * 60)}</b><span class="small muted"> av ${fmtDuration(st.uke.maal * 60)}</span>
+        <div class="uke-bar${nadd ? ' nadd' : ''}" role="progressbar" aria-label="Ukemål" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(andel * 100)}"><i style="width:${(andel * 100).toFixed(1)}%"></i></div></div>
       <div><span class="label">Rekke</span><b class="num">${st.rekke}</b><span class="small muted"> ${st.rekke === 1 ? 'uke' : 'uker'} på rad</span></div>
       <div><span class="label">Trinn ${st.trinn.trinn}</span><b class="num">${fmtNum(st.xp)}</b><span class="small muted"> XP</span><span class="xp-bar" aria-hidden="true"><i style="width:${Math.round(st.trinn.andel * 100)}%"></i></span></div>
     </div>
-    ${siste.length ? `<div class="merke-rad" aria-label="Siste merker">${siste.map((m) => `<span class="merke-ikon" title="${esc(m.navn)}: ${esc(m.tekst)}">${icon(m.ikon, { size: 18, bold: true })}<span>${esc(m.navn)}</span></span>`).join('')}</div>` : '<p class="small muted" style="margin-top:var(--s3)">Fullfør en økt for å få det første merket.</p>'}
+    ${siste.length ? `<div class="merke-rad" aria-label="Siste merker">${siste.map((m) => `<span class="merke-ikon" title="${esc(m.navn)}: ${esc(m.tekst)}">${icon(m.ikon, { size: 18, bold: true })}<span>${esc(m.navn)}</span></span>`).join('')}<a class="small" href="#/historikk">Alle merker</a></div>` : '<p class="small muted" style="margin-top:var(--s4)">Fullfør en økt for å få det første merket. <a href="#/historikk">Se merkene</a></p>'}
   </section>`;
 }
