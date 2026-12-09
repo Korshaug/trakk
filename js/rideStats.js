@@ -2,6 +2,7 @@
 import { summarize, normalizedPower, bestPower } from './fit/fit.js';
 import { treSonerFraWatt } from './garmin/analyse.js';
 import { mmp } from './kraft.js';
+import { TREFF_INNSVING } from './workout/model.js';
 
 export function rideStats(ride) {
   const s = ride.samples || [];
@@ -37,14 +38,20 @@ export function lapRows(ride) {
     const tg = ss.filter((x) => x.target != null);
     const avgT = tg.length ? tg.reduce((a, x) => a + x.target, 0) / tg.length : null;
     const avgP = ss.reduce((a, x) => a + x.power, 0) / ss.length;
+    // Treffet regnes uten de første sekundene, mens ERG-treneren svinger seg inn (som på TV-en).
+    const inn = Math.min(TREFF_INNSVING, Math.floor(tg.length * 0.2));
+    const tgT = tg.slice(inn);
+    // Treffet fra økta selv (samme tall som på TV-en), ellers regnet fra målepunktene.
+    const lagret = !l.etter && step.role === 'work' ? ride.treff?.[l.step] : null;
+    const treff = lagret != null ? lagret : tgT.length >= 3 ? tgT.reduce((a, x) => a + x.power, 0) / tgT.reduce((a, x) => a + x.target, 0) : avgT ? avgP / avgT : null;
     const hrs = ss.filter((x) => x.hr > 0);
     rows.push({
-      label: step.label || (step.type === 'free' ? 'Fri tråkking' : 'Intervall'),
-      role: step.role,
+      label: l.etter ? 'Etter økta' : step.label || (step.type === 'free' ? 'Fri tråkking' : 'Intervall'),
+      role: l.etter ? 'etter' : step.role,
       dur: ss.length,
       target: avgT != null ? Math.round(avgT) : null,
       avg: Math.round(avgP),
-      pct: avgT ? Math.round((avgP / avgT) * 100) : null,
+      pct: treff != null ? Math.round(treff * 100) : null,
       hr: hrs.length ? Math.round(hrs.reduce((a, x) => a + x.hr, 0) / hrs.length) : null,
       maxHr: hrs.length ? Math.max(...hrs.map((x) => x.hr)) : null,
       cad: Math.round(ss.reduce((a, x) => a + x.cad, 0) / ss.length),

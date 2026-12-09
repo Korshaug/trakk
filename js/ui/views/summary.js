@@ -2,7 +2,7 @@
 import { icon, esc, citeList } from '../dom.js';
 import { app, toast, confirmDialog, navigate } from '../../app.js';
 import { rides } from '../../store.js';
-import { rideChartSvg } from '../chart.js';
+import { rideChartSvg, soneFordeling, faktiskSoneTid } from '../chart.js';
 import { lapRows } from '../../rideStats.js';
 import { analyzeRamp } from '../../workout/ramp.js';
 import { OPPLEVELSE, applyFeedback, applyFun } from '../../plan/progress.js';
@@ -17,6 +17,9 @@ import { ftpAnslag, effektkurve } from '../../kraft.js';
 import { status as merkeStatus, nyeMerker } from '../../merker.js';
 import { rute as finnRute } from '../../rute/ruter.js';
 import { hoydeSvg, km } from '../ruteSvg.js';
+
+/** Anstrengelse (0–10) som følger opplevelsen, til du flytter glidebryteren selv. */
+const RPE_FOR = { lett: 3, passe: 5, hard: 7, svaert_hard: 9, klarte_ikke: 10 };
 
 export async function renderSummary(root, { id }) {
   const ride = await rides.get(id);
@@ -66,6 +69,7 @@ export async function renderSummary(root, { id }) {
     <section class="panel" style="margin-top:var(--s5)">
       <div class="panel-head"><h2 class="h-sec">Effekt og puls</h2><div class="tid-legend" aria-hidden="true"><span><i class="ln"></i>Effekt</span><span><i class="ln dash"></i>Puls</span><span><i class="ln ftp"></i>FTP</span><span><i class="zones-sw"></i>Mål, farget etter sone</span></div></div>
       ${rideChartSvg(ride)}
+      <div class="sum-soner"><h3 class="label">Tid i soner</h3>${soneFordeling(faktiskSoneTid(ride))}</div>
     </section>
 
     <div class="${fb && !planEndr ? 'grid-2' : ''}" style="margin-top:var(--s5)">
@@ -73,19 +77,14 @@ export async function renderSummary(root, { id }) {
         <div class="panel-head"><h2 class="h-sec">Intervaller</h2></div>
         ${laps.length ? `<table class="laps"><thead><tr><th>Del</th><th>Tid</th><th>Mål</th><th>Snitt</th><th>Treff</th><th>Puls</th><th>Kadens</th></tr></thead><tbody>
           ${laps.map((l) => `<tr><td>${l.frac != null ? `<span class="z" style="background:var(--z${zoneOf(l.frac)})"></span>` : '<span class="z" style="box-shadow:inset 0 0 0 1px var(--line-2)" title="Uten mål"></span>'}${esc(l.label)}</td><td class="num">${fmtClock(l.dur)}</td><td class="num">${l.target ?? 'fri'}</td><td class="num">${l.avg}</td><td class="num">${l.pct != null && (l.role === 'work' || l.role === 'test') ? l.pct + ' %' : '–'}</td><td class="num">${l.hr ?? '–'}</td><td class="num">${l.cad || '–'}</td></tr>`).join('')}
-        </tbody></table>` : '<p class="muted">Ingen intervaller å vise.</p>'}
+        </tbody></table>${laps.some((l) => l.role === 'work' && l.pct != null) ? '<p class="small muted" style="margin-top:var(--s3)">Treff regnes uten de første sekundene av hvert drag, mens treneren svinger seg inn. Derfor kan treffet være høyere enn snittet mot målet.</p>' : ''}` : '<p class="muted">Ingen intervaller å vise.</p>'}
       </section>
       ${fb && !planEndr ? `<section class="panel" id="fb">${feedbackDone(fb, levelInfo, null)}</section>` : ''}
     </div>`;
   };
 
-  root.addEventListener('submit', async (e) => {
-    if (e.target.id !== 'fb-form') return;
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const opplevelse = fd.get('opplevelse');
-    if (!opplevelse) { e.target.querySelector('.err').textContent = 'Velg hvordan økta kjentes.'; return; }
-    const fb = { opplevelse, rpe: +fd.get('rpe'), goy: +fd.get('goy') || null, kommentar: fd.get('kommentar').trim(), t: Date.now() };
+  /** Lagre tilbakemeldingen: nivå, gøy-score, økta og den dynamiske planen. */
+  const lagreFb = async (fb) => {
     const info = isRamp ? null : applyFeedback(app.levels, ride, fb);
     if (info) await app.saveLevels();
     applyFun(app.funScores, ride.workout.meta?.family, fb.goy);
@@ -100,11 +99,18 @@ export async function renderSummary(root, { id }) {
     const etter = await oppdaterPlan().catch(() => []);
     planEndr = app.plan ? etter.filter((x) => !for_.has(x.id + x.kind + x.tekst)) : 'ingen-plan';
     draw(info);
+  };
+  root.addEventListener('submit', async (e) => {
+    if (e.target.id !== 'fb-form') return;
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const opplevelse = fd.get('opplevelse');
+    if (!opplevelse) { e.target.querySelector('.err').textContent = 'Velg hvordan økta kjentes.'; return; }
+    await lagreFb({ opplevelse, rpe: +fd.get('rpe'), goy: +fd.get('goy') || null, kommentar: fd.get('kommentar').trim(), t: Date.now() });
     root.querySelector('#fb')?.scrollIntoView({ block: 'nearest' });
   });
   // Anstrengelsen følger opplevelsen til du flytter glidebryteren selv.
   let rpeRort = false;
-  const RPE_FOR = { lett: 3, passe: 5, hard: 7, svaert_hard: 9, klarte_ikke: 10 };
   root.addEventListener('input', (e) => { if (e.target.name === 'rpe') { rpeRort = true; root.querySelector('#rpe-val').textContent = e.target.value; } });
   root.addEventListener('change', (e) => {
     if (e.target.name !== 'opplevelse' || rpeRort) return;
@@ -123,6 +129,17 @@ export async function renderSummary(root, { id }) {
         toast(`Lagret ${ride.fitName}`); draw(ride.levelChange);
       } catch (err) { if (err.name !== 'AbortError') toast(err.message, 'bad'); }
     }
+    const g = e.target.closest('[data-goy]');
+    if (g && ride.feedback && ride.feedback.goy == null) {
+      const goy = +g.dataset.goy;
+      applyFun(app.funScores, ride.workout.meta?.family, goy);
+      await app.saveFun();
+      ride.feedback = { ...ride.feedback, goy };
+      await rides.put(ride);
+      await app.refreshRides();
+      draw(ride.levelChange);
+      return;
+    }
     const fb = e.target.closest('[data-bruk-ftp]');
     if (fb) {
       await app.setFtp(+fb.dataset.brukFtp, 'funn');
@@ -140,6 +157,12 @@ export async function renderSummary(root, { id }) {
       }
     }
   });
+  // Svarte du på sykkelen («Hvordan føltes økta?» på TV-en), lagres svaret med en gang.
+  if (!ride.feedback && ride.hurtigFolelse && !isRamp && OPPLEVELSE.some((o) => o.id === ride.hurtigFolelse)) {
+    draw(ride.levelChange);
+    await lagreFb({ opplevelse: ride.hurtigFolelse, rpe: RPE_FOR[ride.hurtigFolelse] ?? 5, goy: null, kommentar: '', t: Date.now(), fraSykkel: true });
+    return;
+  }
   draw(ride.levelChange);
 }
 
@@ -254,7 +277,8 @@ function feedbackDone(fb, info, planEndr) {
     : '<p class="small muted">Planen står som den er. Neste økt av samme type får det nye nivået.</p>'}</div>`;
   return `<div class="stack">
     <h2 class="h-sec">${planEndr ? 'Takk! Dette endret seg' : 'Tilbakemelding'}</h2>
-    <p class="prose">${esc(o?.navn || '')} · anstrengelse ${fb.rpe}/10${fb.goy ? ` · gøy ${fb.goy}/5` : ''}</p>
+    <p class="prose">${esc(o?.navn || '')} · anstrengelse ${fb.rpe}/10${fb.fraSykkel ? ' (anslått fra svaret på sykkelen)' : ''}${fb.goy ? ` · gøy ${fb.goy}/5` : ''}</p>
+    ${fb.goy == null ? `<div class="fb-goy" role="group" aria-labelledby="fb-goy-h"><span class="label" id="fb-goy-h">Hvor gøy var økta?</span><div class="choices">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="btn sm quiet" data-goy="${n}">${n}${n === 1 ? ' · kjedelig' : n === 5 ? ' · veldig gøy' : ''}</button>`).join('')}</div><span class="small muted">Gøy-scoren styrer hvilke økttyper planen velger.</span></div>` : ''}
     ${fb.kommentar ? `<p class="prose small">«${esc(fb.kommentar)}»</p>` : ''}
     ${info ? `<div class="levelup">${icon(info.after > info.before ? 'trend-up' : 'gauge', { size: 28, bold: true })}<div><span class="label">${esc(SYSTEM_NAVN[info.system])}</span><br><span class="from num">${fmtNum(info.before, 1)}</span> → <span class="to num">${fmtNum(info.after, 1)}</span></div></div>
     <p class="small muted">${info.after > info.before ? 'Neste økt av denne typen blir litt hardere.' : info.after < info.before ? 'Neste økt av denne typen blir litt lettere.' : 'Nivået står stille til neste økt.'} ${esc(info.note || '')}</p>` : ''}

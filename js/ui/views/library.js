@@ -1,7 +1,7 @@
 // Økter: innebygd bibliotek (bygges etter nivået ditt) og importerte .zwo-filer.
 import { icon, esc } from '../dom.js';
 import { app, toast, confirmDialog } from '../../app.js';
-import { profileSvg } from '../chart.js';
+import { profileSvg, soneFordeling, planlagtSoneTid } from '../chart.js';
 import { metricsRow, whyBlock, workoutMeta } from './common.js';
 import { FAMILIES, LIBRARY_ORDER, buildWorkout, SYSTEM_NAVN } from '../../plan/library.js';
 import { parseZwo, toZwo } from '../../workout/zwo.js';
@@ -114,6 +114,7 @@ export function renderLibrary(root, params = {}) {
       <h2 class="h-sec">${esc(w.name)}</h2>
       ${profileSvg(w, { ftp: app.profile.ftp, width: 600, height: 140, label: 'Øktprofil' })}
       ${metricsRow(w)}
+      ${key === 'ramp' ? '' : `<div class="sum-soner"><h3 class="label">Tid i soner</h3>${soneFordeling(planlagtSoneTid(w, app.profile.ftp))}</div>`}
       ${w.description ? `<p class="prose">${esc(w.description)}</p>` : ''}
       ${warn}
       <div class="btn-row">

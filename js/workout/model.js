@@ -23,6 +23,9 @@ export const ZONES = [
   { n: 7, navn: 'Nevromuskulær', kort: 'Sprint', max: Infinity },
 ];
 
+/** Sekunder i starten av et drag som ikke teller i treffet: ERG-treneren bruker litt tid på å nå et nytt mål. */
+export const TREFF_INNSVING = 8;
+
 /** Coggan-sone (1–7) for en andel av FTP. */
 export function zoneOf(frac) {
   for (const z of ZONES) if (frac <= z.max + 1e-9) return z.n;

@@ -5,7 +5,7 @@ import { getFolder, folderPermission } from './files/folder.js';
 import { icon, esc } from './ui/dom.js';
 
 /** Versjonen som vises i Innstillinger. Øk sammen med CACHE i sw.js. */
-export const VERSJON = '0.2';
+export const VERSJON = '0.3';
 
 export const DEFAULT_SETTINGS = {
   lyd: true,

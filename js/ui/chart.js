@@ -1,5 +1,5 @@
 // Øktprofil og grafer som SVG, farget etter effektsone.
-import { zoneOf, stepFracAt, totalDuration } from '../workout/model.js';
+import { zoneOf, stepFracAt, totalDuration, ZONES } from '../workout/model.js';
 
 export const zoneVar = (z) => `var(--z${z})`;
 
@@ -78,4 +78,37 @@ export function rideChartSvg(ride, { width = 1000, height = 220 } = {}) {
     ${hr.length ? `<polyline points="${hr.join(' ')}" fill="none" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}
     <polyline points="${pw.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
   </svg>`;
+}
+
+/** Planlagt tid i hver sone (sekunder, Z1–Z7) for en økt. Frie steg telles ikke; maks-steg er Z7. */
+export function planlagtSoneTid(w, ftp) {
+  const sek = [0, 0, 0, 0, 0, 0, 0];
+  for (const s of w.steps) {
+    if (s.type === 'free') continue;
+    if (s.type === 'max') { sek[6] += s.dur; continue; }
+    if (s.type !== 'ramp') { sek[zoneOf(stepFracAt(s, 0, ftp)) - 1] += s.dur; continue; }
+    for (let t = 0; t < s.dur; t++) sek[zoneOf(stepFracAt(s, t + 0.5, ftp)) - 1] += 1;
+  }
+  return sek;
+}
+
+/** Faktisk tid i hver sone (sekunder, Z1–Z7) fra målepunktene i en økt. */
+export function faktiskSoneTid(ride) {
+  const sek = [0, 0, 0, 0, 0, 0, 0];
+  for (const x of ride.samples || []) sek[zoneOf((x.power || 0) / ride.ftp) - 1] += 1;
+  return sek;
+}
+
+const kortTid = (s) => (s < 60 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} t ${Math.round((s % 3600) / 60)} min`);
+
+/** Fordeling av tid i soner: én flat stolpe delt i sonefarger, med andel og tid per sone under. */
+export function soneFordeling(sek) {
+  const sum = sek.reduce((a, b) => a + b, 0);
+  if (!sum) return '';
+  const rader = ZONES.map((z, i) => ({ z, s: sek[i], pct: Math.round((sek[i] / sum) * 100) })).filter((r) => r.s > 0);
+  const aria = rader.map((r) => `sone ${r.z.n} ${r.z.navn.toLowerCase()} ${r.pct} prosent`).join(', ');
+  return `<div class="sonefordeling">
+    <div class="sf-bar" role="img" aria-label="Tid i soner: ${aria}">${rader.map((r) => `<i style="flex-grow:${r.s};background:var(--z${r.z.n})"></i>`).join('')}</div>
+    <ul class="sf-leg">${rader.map((r) => `<li><i style="background:var(--z${r.z.n})" aria-hidden="true"></i><span>Z${r.z.n} ${r.z.navn}</span><b class="num">${r.pct} %</b><span class="num muted">${kortTid(r.s)}</span></li>`).join('')}</ul>
+  </div>`;
 }
