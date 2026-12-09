@@ -508,3 +508,63 @@ test('ruter: profiler, stigninger og spøkelse', () => {
   assert.equal(ruter.spokelseTid(serie, 175), 15);
   assert.equal(ruter.spokelseTid(serie, 500), null);
 });
+
+test('etter økta: fri tråkking, treff per drag, svar fra sykkelen og nedtelling', async () => {
+  const { Player, ETTER_NEDTELLING } = await imp('workout/player.js');
+  const { planlagtSoneTid, faktiskSoneTid } = await imp('ui/chart.js');
+  const lagDev = (watt) => {
+    const kall = [];
+    return {
+      kall,
+      power: () => watt, cadenceNow: () => 90, heartRate: () => ({ hr: 140 }), speedNow: () => 30,
+      setErg: (w) => kall.push(['erg', w]), setFree: (g) => kall.push(['fri', g]),
+    };
+  };
+  const w = { id: 't', name: 'T', steps: [
+    { type: 'steady', role: 'warmup', dur: 5, p0: 0.5 },
+    { type: 'steady', role: 'work', dur: 10, p0: 1.0, label: 'Drag 1 av 2' },
+    { type: 'steady', role: 'rest', dur: 5, p0: 0.5 },
+    { type: 'steady', role: 'work', dur: 10, p0: 1.0, label: 'Drag 2 av 2' },
+    { type: 'steady', role: 'cooldown', dur: 5, p0: 0.5 },
+  ] };
+  const kjør = (p, sek) => { for (let i = 0; i < sek; i++) { p.lastTick = performance.now() - 1000; p._tick(); } };
+
+  // 200 W hele veien med FTP 200: dragene er på mål.
+  const dev = lagDev(200);
+  const p = new Player({ workout: w, ftp: 200, devices: dev, settings: { autoPause: false } });
+  p.start(); p.stop();
+  kjør(p, 36);
+  assert.equal(p.state, 'kjører', 'økta lagres ikke med en gang');
+  assert.ok(p.etter, 'fri tråkking etter siste steg');
+  assert.deepEqual(dev.kall.at(-1), ['fri', 0], 'treneren slipper ERG');
+  assert.ok(Math.abs(p.treff[1] - 1) < 0.01 && Math.abs(p.treff[3] - 1) < 0.01, 'begge dragene på mål: ' + JSON.stringify(p.treff));
+  assert.ok(p.nedtelling > 0 && p.nedtelling <= ETTER_NEDTELLING);
+  p.settFolelse('hard');
+  p.sykleVidere();
+  kjør(p, 60);
+  assert.equal(p.state, 'kjører', 'uten nedtelling går opptaket til du lagrer');
+  const før = p.samples.length;
+  p.finish(false, 'fullfort');
+  const snap = p.snapshot(true);
+  assert.equal(snap.completion, 1);
+  assert.equal(snap.hurtigFolelse, 'hard');
+  assert.ok(snap.etterS >= 60, 'tid etter økta: ' + snap.etterS);
+  assert.ok(før >= 95 && snap.samples.at(-1).target == null, 'målepunkter etter økta har ikke mål');
+  assert.ok(snap.laps.at(-1).etter, 'egen runde for tida etter økta');
+
+  // Nedtellingen lagrer av seg selv, og et drag under målet er ikke på mål.
+  const dev2 = lagDev(170);
+  const p2 = new Player({ workout: w, ftp: 200, devices: dev2, settings: { autoPause: false } });
+  p2.start(); p2.stop();
+  kjør(p2, 36 + ETTER_NEDTELLING);
+  assert.equal(p2.state, 'ferdig');
+  assert.ok(p2.treff[1] < 0.95, 'drag på 85 % er ikke på mål');
+
+  // Tid i soner: planlagt fra stegene, faktisk fra målepunktene.
+  const plan = planlagtSoneTid(w, 200);
+  assert.equal(plan[0], 15, 'Z1: oppvarming, pause og nedtrapping');
+  assert.equal(plan[3], 20, 'Z4: to drag på 10 s');
+  const fakt = faktiskSoneTid({ ftp: 200, samples: snap.samples });
+  assert.equal(fakt.reduce((a, b) => a + b, 0), snap.samples.length);
+  assert.equal(fakt[3], snap.samples.length, '200 W med FTP 200 er sone 4');
+});

@@ -243,6 +243,7 @@ export function mountRute(root, player, { onEnd } = {}) {
   window.addEventListener('resize', fitText);
 
   if (app.settings.visning === 'landskap') setView('landskap');
+  if (!root.contains(document.activeElement)) document.activeElement?.blur?.();
   update();
   requestAnimationFrame(fitText);
   showMsg(`${def.navn}: ${km(def.lengde)} km og ${def.hm} høydemeter. Treneren får ${Math.round(r.vanskelighet * 100)} % av stigningen.`, 8);

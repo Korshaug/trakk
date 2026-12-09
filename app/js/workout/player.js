@@ -1,8 +1,13 @@
 // Kjører en strukturert økt: klokke, intervaller, ERG-mål, opptak og runder.
-import { stepStarts, stepWattsAt, totalDuration, locate } from './model.js';
+import { stepStarts, stepWattsAt, totalDuration, locate, TREFF_INNSVING } from './model.js';
 import { uid } from '../util.js';
 import { steg } from '../rute/fysikk.js';
 import { punktVed } from '../rute/ruter.js';
+
+/** Sekunder fra økta er ferdig til den lagres av seg selv, hvis du ikke velger å sykle videre. */
+export const ETTER_NEDTELLING = 30;
+/** Står du stille så lenge etter økta (med nedtellingen slått av), lagres økta. */
+const ETTER_PAUSE_MAKS = 120;
 
 // Klokke i en Worker, så Chrome ikke struper timeren når fanen ligger i bakgrunnen.
 function makeTicker(fn, ms) {
@@ -50,7 +55,7 @@ export class Player extends EventTarget {
     this.samples = [];
     this.pauses = [];
     this.laps = [];
-    this.stepStats = workout.steps.map(() => ({ sumP: 0, sumT: 0, n: 0, skipped: false }));
+    this.stepStats = workout.steps.map(() => ({ sumP: 0, sumT: 0, n: 0, tP: 0, tT: 0, tn: 0, skipped: false }));
     this.textIdx = 0;
     this.sampleAcc = 0;
     this.dist = 0;
@@ -59,6 +64,13 @@ export class Player extends EventTarget {
     this.moveS = 0;
     this.beeped = -1;
     this.events = [];
+    // Etter siste steg: fri tråkking til du lagrer (som Zwift etter en økt). Nedtellingen lagrer av seg selv.
+    this.etter = false;
+    this.etterS = 0;
+    this.etterPauseS = 0;
+    this.nedtelling = null;
+    this.hurtigFolelse = null;
+    this.treff = {}; // stegindeks → andel av målet for fullførte drag
     this.id = uid('okt-');
     // Rute i SIM-modus: fart og distanse regnes fra effekten, stigningen sendes til treneren.
     this.rute = rute;
@@ -130,9 +142,23 @@ export class Player extends EventTarget {
       }
     }
 
+    // Etter økta: nedtellingen går også om du har stoppet å tråkke.
+    if (this.etter) {
+      if (this.nedtelling != null) {
+        this.nedtelling -= dt;
+        if (this.nedtelling <= 0) { this.finish(false, 'fullfort'); return; }
+      } else if (this.state === 'pause') {
+        this.etterPauseS += dt;
+        if (this.etterPauseS >= ETTER_PAUSE_MAKS) { this.finish(false, 'fullfort'); return; }
+      }
+    }
+
     if (this.state !== 'kjører') { this.emit('tick'); return; }
 
-    this.pos += dt;
+    if (this.etter) {
+      this.etterS += dt;
+      this.etterPauseS = 0;
+    } else this.pos += dt;
     this.active += dt;
 
     if (this.rute) {
@@ -143,7 +169,17 @@ export class Player extends EventTarget {
     // Ramptest: avslutt når rytteren ikke klarer målet lenger.
     if (this.ramp && this.ramp.check(this, dt)) { this.finish(false, 'ramp'); return; }
 
-    if (this.pos >= this.total) { this.pos = this.total; this.finish(false); return; }
+    if (!this.etter && this.pos >= this.total) {
+      this.pos = this.total;
+      if (this.ramp || this.rute) { this.finish(false); return; }
+      this._startEtter();
+    }
+
+    if (this.etter) {
+      this._opptak(dt);
+      this.emit('tick');
+      return;
+    }
 
     const loc = locate(this.w, this.pos, this.starts);
     if (loc.index !== this.stepIndex) this._enterStep(loc.index, false);
@@ -170,13 +206,54 @@ export class Player extends EventTarget {
       if (this.pos - x.t < 5) this.emit('text', { msg: x.msg, dur: x.dur || 10 });
     }
 
-    // Opptak hvert sekund.
+    this._opptak(dt);
+    this.emit('tick');
+  }
+
+  /** Opptak hvert sekund. */
+  _opptak(dt) {
     this.sampleAcc += dt;
     while (this.sampleAcc >= 1) {
       this.sampleAcc -= 1;
       this._record();
     }
-    this.emit('tick');
+  }
+
+  /** Siste steg er ferdig: slipp ERG, behold opptaket og start nedtellingen til lagring. */
+  _startEtter() {
+    this._closeLap();
+    this._sjekkTreff(this.stepIndex);
+    this.etter = true;
+    this.nedtelling = ETTER_NEDTELLING;
+    this.lastErg = null;
+    this.dev.setFree(0);
+    this.audio?.done();
+    this.emit('etter');
+  }
+
+  /** Sykle videre etter økta: ingen nedtelling, du lagrer selv. */
+  sykleVidere() {
+    if (!this.etter || this.state === 'ferdig') return;
+    this.nedtelling = null;
+    this.emit('etter');
+  }
+
+  /** Svar på «Hvordan føltes økta?» fra sykkelen. Lagres med økta. */
+  settFolelse(id) {
+    if (!this.etter || this.state === 'ferdig') return;
+    this.hurtigFolelse = id;
+    this.emit('etter');
+  }
+
+  /** Andelen av målet for et drag som nettopp er ferdig (bare drag med ERG-mål). */
+  _sjekkTreff(index) {
+    const s = this.w.steps[index];
+    const st = this.stepStats[index];
+    if (!s || s.role !== 'work' || st.skipped) return;
+    if (st.tn >= 3) this.treff[index] = st.tP / Math.max(1, st.tT);
+    else if (st.n >= 3) this.treff[index] = st.sumP / Math.max(1, st.sumT);
+    else return;
+    this.emit('treff', { index, andel: this.treff[index] });
   }
 
   _ruteSteg(watt, dt) {
@@ -244,7 +321,7 @@ export class Player extends EventTarget {
     const kmh = this.dev.speedNow() || 0;
     const ms = this.rute ? this.v : kmh / 3.6;
     this.dist = this.rute ? this.rd : this.dist + ms;
-    const tgt = this.rute ? null : this.targetWatts();
+    const tgt = this.rute || this.etter ? null : this.targetWatts();
     const sample = {
       t: this.sampleClock,
       power: p == null ? 0 : Math.round(p),
@@ -262,18 +339,22 @@ export class Player extends EventTarget {
     if (this.rute && this.samples.length % 10 === 9) this.serie.push(Math.round(this.rd));
     this.samples.push(sample);
     const st = this.stepStats[this.stepIndex];
-    if (tgt != null) { st.sumP += sample.power; st.sumT += tgt; st.n++; }
+    if (tgt != null) {
+      st.sumP += sample.power; st.sumT += tgt; st.n++;
+      // Treffet måles uten de første sekundene: ERG-treneren bruker litt tid på å nå et nytt mål.
+      if (this.tInStep >= Math.min(TREFF_INNSVING, this.step.dur * 0.2)) { st.tP += sample.power; st.tT += tgt; st.tn++; }
+    }
     if (this.samples.length % 30 === 0) this.emit('checkpoint');
   }
 
   _closeLap() {
     const end = this.sampleClock;
-    if (end - this.lapStart >= 1000) this.laps.push({ start: this.lapStart, end, step: this.stepIndex });
+    if (end - this.lapStart >= 1000) this.laps.push({ start: this.lapStart, end, step: this.stepIndex, ...(this.etter ? { etter: true } : {}) });
     this.lapStart = end;
   }
 
   _enterStep(index, first) {
-    if (!first) this._closeLap();
+    if (!first) { this._closeLap(); if (index > this.stepIndex) this._sjekkTreff(this.stepIndex); }
     this.stepIndex = index;
     this.beeped = -1;
     const s = this.step;
@@ -314,14 +395,15 @@ export class Player extends EventTarget {
     this.pauseReason = null;
     this.idleS = 0; this.moveS = 0;
     this.lastTick = performance.now();
-    this._enterStep(this.stepIndex, true);
+    if (this.etter) this.dev.setFree(0);
+    else this._enterStep(this.stepIndex, true);
     this.emit('state');
   }
 
   togglePause() { if (this.state === 'kjører') this.pause('manuell'); else if (this.state === 'pause') this.resume(); }
 
   next() {
-    if (this.state === 'ferdig' || this.rute) return;
+    if (this.state === 'ferdig' || this.rute || this.etter) return;
     if (this.stepIndex >= this.w.steps.length - 1) { this.finish(true); return; }
     this.stepStats[this.stepIndex].skipped = this.stepRemaining > 5;
     this.events.push({ t: this.vnow(), type: 'neste', from: this.stepIndex });
@@ -331,7 +413,7 @@ export class Player extends EventTarget {
   }
 
   prev() {
-    if (this.state === 'ferdig' || this.rute) return;
+    if (this.state === 'ferdig' || this.rute || this.etter) return;
     const target = this.tInStep > 3 || this.stepIndex === 0 ? this.stepIndex : this.stepIndex - 1;
     this.events.push({ t: this.vnow(), type: 'forrige', from: this.stepIndex });
     this.pos = this.starts[target];
@@ -346,6 +428,7 @@ export class Player extends EventTarget {
   }
 
   adjustIntensity(deltaPct) {
+    if (this.etter) return;
     this.intensity = Math.min(1.5, Math.max(0.5, Math.round((this.intensity + deltaPct / 100) * 100) / 100));
     this.events.push({ t: this.vnow(), type: 'intensitet', value: this.intensity });
     const s = this.step;
@@ -361,7 +444,7 @@ export class Player extends EventTarget {
     this.endedAt = Math.max(this.vnow(), this.sampleClock);
     this.stop?.();
     this.dev.setFree(0);
-    this.audio?.done();
+    if (!this.etter) this.audio?.done();
     this.emit('state');
     this.emit('finished', { ride: this.snapshot(true), early, reason });
   }
@@ -370,8 +453,10 @@ export class Player extends EventTarget {
   snapshot(final = false) {
     const steps = this.w.steps;
     const workSteps = steps.map((s, i) => ({ i, s, st: this.stepStats[i] })).filter((x) => x.s.role === 'work' && x.st.n > 0);
+    // Samme regel som treffmerkene: uten de første sekundene av hvert drag.
+    const andel = (st) => (st.tn >= 3 ? st.tP / Math.max(1, st.tT) : st.sumP / Math.max(1, st.sumT));
     const compliance = workSteps.length
-      ? workSteps.reduce((a, x) => a + Math.min(1.2, x.st.sumP / Math.max(1, x.st.sumT)), 0) / workSteps.length
+      ? workSteps.reduce((a, x) => a + Math.min(1.2, andel(x.st)), 0) / workSteps.length
       : null;
     return {
       id: this.id,
@@ -387,7 +472,10 @@ export class Player extends EventTarget {
       events: this.events,
       position: this.pos,
       total: this.total,
-      completion: this.total ? Math.min(1, this.pos / this.total) : 1,
+      completion: this.etter ? 1 : this.total ? Math.min(1, this.pos / this.total) : 1,
+      etterS: Math.round(this.etterS),
+      treff: { ...this.treff },
+      hurtigFolelse: this.hurtigFolelse,
       skippedSteps: this.stepStats.filter((x) => x.skipped).length,
       compliance: this.rute ? null : compliance,
       rute: this.rute ? {

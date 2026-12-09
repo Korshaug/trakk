@@ -43,6 +43,12 @@ speilet til TV-en med AirPlay eller HDMI. Ingenting å installere.
   høyere FTP fra beste 20 eller 8 minutter i vanlige økter (aldri nedover, aldri fra ramptest).
 - **Formprognose** (0.2): fitness, tretthet og form tre uker fram fra planen og den faste andre treningen.
 - **Merker, XP, trinn, ukemål og rekke** (0.2), regnet fra historikken.
+- **Etter økta** (0.3): TV-en spør «Hvordan føltes økta?» (tast 1–5) mens du sitter på sykkelen. Svaret lagres
+  med økta og styrer planen. Treneren slipper ERG, og du kan sykle videre (V) eller lagre (Enter). Uten svar
+  lagres økta av seg selv etter 30 sekunder.
+- **Treff per drag** (0.3): hvert drag får et merke på øktprofilen med prosent av målet, og «På mål» øverst
+  teller dragene med minst 95 %. De første 8 sekundene teller ikke, mens ERG-treneren svinger seg inn.
+- **Tid i soner** (0.3): planlagt fordeling på hver økt i biblioteket og faktisk fordeling etter økta.
 
 ## Forskningsgrunnlaget
 
@@ -87,6 +93,7 @@ node tv.mjs                       # skjermbilder av økt-skjermen i 1080p, 720p 
 node garmin.mjs                   # intervals.icu-koblingen mot en etterlignet API
 node dynamisk.mjs                 # planen som tilpasser seg dagsform, tilbakemelding og bortedager
 node rute.mjs                     # ruter i SIM-modus: stigning til treneren, rekorder, spøkelse, .fit med høyde
+node slutt.mjs                    # slutten av økta: treffmerker, svar fra sykkelen, sykle videre, tid i soner
 node visuell.mjs                  # skjermbilder av alle sidene i 1440 og 390 px med realistiske data
 node server.mjs 8080              # kjør appen lokalt på http://localhost:8080/
 node live.mjs                     # røyktest mot den publiserte sida
@@ -110,6 +117,13 @@ Logoen på drakten er bygget som geometri fra `O Korshaug/logo/svg/logo.svg` (å
 den samme fila (Geist SemiBold, `blender/geist-logo.ttf`).
 
 ## Endringer
+
+**0.3** (9. desember 2026), etter samarbeidet mellom Zwift og TrainerRoad
+- «Hvordan føltes økta?» på TV-en når økta er ferdig, med fri tråkking etterpå og lagring med nedtelling.
+- Treffmerke per drag på øktprofilen og «På mål»-teller. Samme treff i intervalltabellen og «Treff på målet».
+- Tid i soner i øktdetaljen og i oppsummeringen. Gøy-score kan gis etter svaret fra sykkelen.
+- Planen viser «Hvordan føltes den?» på gjennomførte økter uten svar.
+- «Mål fri» uten W-enhet, og Enter og mellomrom treffer ikke lenger knappen bak økt-skjermen.
 
 **0.2** (9. desember 2026)
 - Planen tilpasser seg: dagsform fra Garmin, «Hvordan føltes økta?» (opplevelse, anstrengelse 0–10, gøy),

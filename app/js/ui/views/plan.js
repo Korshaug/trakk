@@ -267,8 +267,9 @@ function sessionRow(s, today) {
   const fam = s.type === 'okt' ? FAMILIES[s.familie] : null;
   const t = s.tilpasset;
   const vekk = t && (t.kind === 'borte' || t.kind === 'flyttet_bort') && s.status === 'planlagt';
+  const kjort = s.status === 'gjort' ? app.rides.find((r) => r.id === s.rideId) : null;
   const status = s.status === 'gjort'
-    ? `<a class="st-done" href="#/okt/${s.rideId}">${icon('check-circle', { size: 18 })}Gjort</a>`
+    ? `<span class="st-wrap"><a class="st-done" href="#/okt/${s.rideId}">${icon('check-circle', { size: 18 })}Gjort</a>${kjort && !kjort.feedback && kjort.workout?.meta?.family !== 'ramptest' ? `<a class="small" href="#/okt/${s.rideId}">Hvordan føltes den?</a>` : ''}</span>`
     : s.status === 'hoppet' ? `<span class="muted small">Hoppet over <button class="linkish" data-skip="${s.id}">angre</button></span>`
       : vekk ? `<span class="muted small">${t.kind === 'borte' ? 'Borte' : 'Ikke kjørt'}${t.til ? ` · flyttet til ${esc(DAGER[weekday(t.til)].toLowerCase())}` : ''}</span>`
         : `<div class="btn-row"><button class="btn sm ${s.dato === today ? 'primary' : 'quiet'}" data-start="${s.id}">${icon('play', { size: 14, bold: true })}Start</button>${s.dato <= today ? `<button class="linkish small" data-skip="${s.id}">Hopp over</button>` : ''}</div>`;

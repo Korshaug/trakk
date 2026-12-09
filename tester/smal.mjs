@@ -12,7 +12,7 @@ const ctx = await browser.newContext({ viewport: { width: 900, height: 1000 } })
 await ctx.addInitScript({ content: readFileSync(new URL('./ble-mock.js', import.meta.url), 'utf8') });
 const page = await ctx.newPage();
 const errs = [];
-page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text() + (m.location()?.url ? ' ' + m.location().url : '')); });
 page.on('pageerror', (e) => errs.push(e.message));
 await page.goto(base + 'manifest.webmanifest');
 const results = [];
@@ -25,5 +25,6 @@ for (const hash of (process.argv[2] || '#/hjem,#/okter,#/plan,#/historikk,#/inns
   await page.screenshot({ path: `${OUT}/smal-${hash.replace(/[#/]+/g, '-').replace(/^-|-$/g, '')}.png`, clip: { x: 0, y: 0, width: 390, height: Math.min(2400, m.h) } });
 }
 for (const r of results) console.log(r[0], JSON.stringify(r[1]));
-console.log('feil:', errs);
+// Selen-siden (setContent) ber om /favicon.ico; det er ikke appen.
+console.log('feil:', errs.filter((e) => !e.includes('/favicon.ico')));
 await browser.close(); server.close();

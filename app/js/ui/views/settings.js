@@ -63,7 +63,7 @@ export function renderSettings(root) {
           <p><b>Pulsen</b> kommer først via broen i treneren. Kommer det ingen puls etter noen sekunder, koble pulsbeltet direkte. Garmin Fenix kan også sende puls hvis du slår på «Send puls» på klokka.</p>
           <p><b>Huske enheter:</b> Chrome kan koble til igjen uten å spørre hvis du slår på <code>chrome://flags/#enable-web-bluetooth-new-permissions-backend</code>.</p>
           <p><b>TV-en:</b> Speil skjermen med AirPlay (Kontrollsenter → Skjermspeiling) eller koble til med HDMI. Trykk F under økta for fullskjerm. Tallene er laget for å leses fra tre meter.</p>
-          <p><b>Tastatur under økta:</b> mellomrom = pause, piltaster ← → = forrige og neste intervall, ↑ ↓ = intensitet ±1 %, L = landskap, F = fullskjerm. På ruter gir ↑ ↓ mer eller mindre stigning i pedalene.</p>
+          <p><b>Tastatur under økta:</b> mellomrom = pause, piltaster ← → = forrige og neste intervall, ↑ ↓ = intensitet ±1 %, L = landskap, F = fullskjerm. På ruter gir ↑ ↓ mer eller mindre stigning i pedalene. Når økta er ferdig: 1–5 svarer på hvordan den føltes, V = sykle videre, Enter = lagre.</p>
         </section>
         <section class="panel">
           <div class="panel-head"><h2 class="h-sec">Simulert trener</h2></div>
@@ -72,7 +72,8 @@ export function renderSettings(root) {
         </section>
         <section class="panel" aria-labelledby="om-h">
           <div class="panel-head"><h2 class="h-sec" id="om-h">Om Tråkk</h2><span class="small muted num">Versjon ${VERSJON}</span></div>
-          <p class="small">Nytt i ${VERSJON}: planen tilpasser seg dagsformen og hvordan øktene kjennes, ruter med bakker i SIM-modus, effektkurve med kritisk effekt, FTP-funn fra vanlige økter, formprognose, nivåer per energisystem, merker, XP og ukemål.</p>
+          <p class="small">Nytt i ${VERSJON}: når økta er ferdig, spør TV-en hvordan den føltes (tast 1–5), og du kan sykle videre før du lagrer. Hvert drag får et treffmerke underveis, og «På mål» teller dem. Tid i soner vises før og etter økta, og planen minner om økter uten svar.</p>
+          <p class="small muted">0.2: planen tilpasser seg dagsformen og hvordan øktene kjennes, ruter med bakker i SIM-modus, effektkurve, FTP-funn, formprognose, nivåer, merker, XP og ukemål.</p>
         </section>
       </aside>
     </div>`;
