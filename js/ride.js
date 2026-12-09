@@ -7,6 +7,7 @@ import { encodeActivity } from './fit/fit.js';
 import { rideStats } from './rideStats.js';
 import { rides, kv } from './store.js';
 import { icu } from './garmin/icu.js';
+import { oppdaterPlan } from './plan/dynamisk.js';
 import { folderPermission, writeFile, folderSupported, pickFolder } from './files/folder.js';
 import { mountRide, toggleFullscreen } from './ui/views/ride.js';
 import { audio, unlockAudio, setSound } from './ui/audio.js';
@@ -167,6 +168,7 @@ export async function saveRide(ride, opts = {}) {
     await app.savePlan();
   }
   await app.refreshRides();
+  await oppdaterPlan().catch(() => {});
   if (app.folder && rec.fileSaved) backupToFolder().catch(() => {});
   sendTilIcu(rec);
   toast(rec.fileSaved ? `Lagret ${rec.fitName}` : 'Økta er lagret i appen. Last ned .fit fra oppsummeringen.', rec.fileSaved ? 'ok' : 'warn', 7000);

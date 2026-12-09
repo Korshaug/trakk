@@ -7,12 +7,14 @@ import { initialLevels } from '../../plan/progress.js';
 import { detectSignals, QUESTIONS, diagnose } from '../../plan/stagnation.js';
 import { icu } from '../../garmin/icu.js';
 import { hentAnalyse } from '../../garmin/data.js';
+import { oppdaterPlan } from '../../plan/dynamisk.js';
+import { dynPanel, dynKlikk, tilpassetNotis, KIND } from './dynamiskUi.js';
 import { whyBlock } from './common.js';
 import { profileSvg } from '../chart.js';
 import { prepareRide, rampWorkout } from '../../ride.js';
 import { download } from '../../files/folder.js';
 import { toZwo } from '../../workout/zwo.js';
-import { DAGER, DAGER_KORT, isoDate, fmtDate, fmtDuration, fmtNum, daysBetween, addDays, mondayOf, slug } from '../../util.js';
+import { DAGER, DAGER_KORT, isoDate, fmtDate, fmtDuration, fmtNum, daysBetween, addDays, mondayOf, slug, weekday } from '../../util.js';
 import { totalDuration } from '../../workout/model.js';
 
 const SHORT = { grunn: 'Grunn', oppbygging: 'Bygg', spesifikk: 'Spes', nedtrapping: 'Topp', videre: 'Videre' };
@@ -78,6 +80,8 @@ export function renderPlan(root) {
     </div>
   </section>
 
+  <div style="margin-top:var(--s6)">${dynPanel(plan)}</div>
+
   <section style="margin-top:var(--s6)">
     <div class="panel-head"><h2 class="h-sec">Ukene</h2>
       <div class="btn-row">
@@ -106,7 +110,34 @@ export function renderPlan(root) {
   });
   wrap.addEventListener('pointerleave', () => { tip.hidden = true; });
 
+  // Lytterne på root kobles bare én gang, ellers dobles de for hver ny tegning.
+  if (root.dataset.koblet) return;
+  root.dataset.koblet = '1';
+  const tegnPaNytt = () => renderPlan(root);
+  window.addEventListener('plan-endret', tegnPaNytt);
+  root.addEventListener('change', async (e) => {
+    const f = e.target.closest('[data-flytt]');
+    const v = e.target.closest('[data-varighet]');
+    if (!f && !v) return;
+    const s = findSession((f || v).dataset.flytt || (f || v).dataset.varighet);
+    if (!s) return;
+    if (f) {
+      const feil = flyttOkt(s, +f.value);
+      if (feil) { toast(feil, 'warn'); renderPlan(root); return; }
+      toast(`Flyttet til ${DAGER[s.dag].toLowerCase()}.`);
+    } else {
+      s.minutter = +v.value;
+      if (s.base) s.base.minutter = +v.value;
+      const w = app.plan.uker.find((x) => x.okter.includes(s));
+      w.planlagtMin = w.okter.reduce((x, o) => x + (o.minutter || 0), 0);
+      toast(`Økta er nå ${fmtDuration(s.minutter * 60)}.`);
+    }
+    await app.savePlan();
+    await oppdaterPlan();
+    renderPlan(root);
+  });
   root.addEventListener('click', async (e) => {
+    if (await dynKlikk(e, tegnPaNytt)) return;
     const st = e.target.closest('[data-start]');
     if (st) {
       const s = findSession(st.dataset.start);
@@ -120,6 +151,7 @@ export function renderPlan(root) {
       const s = findSession(sk.dataset.skip);
       s.status = s.status === 'hoppet' ? 'planlagt' : 'hoppet';
       await app.savePlan();
+      await oppdaterPlan();
       renderPlan(root);
       return;
     }
@@ -136,6 +168,39 @@ export function renderPlan(root) {
       }
     }
   });
+  return () => window.removeEventListener('plan-endret', tegnPaNytt);
+}
+
+/** Flytt ei økt til en annen dag samme uke. Står det en økt der fra før, bytter de plass. */
+function flyttOkt(s, nyDag) {
+  const w = app.plan.uker.find((x) => x.okter.includes(s));
+  const dato = addDays(w.start, nyDag);
+  const annen = w.okter.find((x) => x !== s && x.dato === dato && x.type !== 'mal');
+  if (annen?.status === 'gjort') return 'Den dagen har du allerede kjørt en økt.';
+  if (annen) { annen.dato = s.dato; annen.dag = s.dag; }
+  s.dato = dato;
+  s.dag = nyDag;
+  w.okter.sort((x, y) => x.dag - y.dag);
+  return null;
+}
+
+function redigerOkt(s, today) {
+  const start = addDays(s.dato, -s.dag);
+  const w = app.plan.uker.find((x) => x.okter.includes(s));
+  const dager = [];
+  for (let d = 0; d < 7; d++) {
+    const dato = addDays(start, d);
+    if (dato < today || w.okter.some((x) => x.type === 'mal' && x.dato === dato)) continue;
+    const annen = w.okter.find((x) => x !== s && x.dato === dato && x.type !== 'mal');
+    dager.push(`<option value="${d}" ${d === s.dag ? 'selected' : ''}>${DAGER[d]} ${fmtDate(dato)}${annen && d !== s.dag ? ` (bytter med ${esc(annen.type === 'test' ? 'ramptesten' : (FAMILIES[annen.familie]?.navn || '').toLowerCase())})` : ''}</option>`);
+  }
+  const lo = s.type === 'okt' ? FAMILIES[s.familie]?.minMin || 30 : 30;
+  const valg = [...new Set([30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, s.minutter])].filter((m) => m >= lo).sort((x, y) => x - y);
+  return `<div class="sess-edit">
+    <label class="small">Flytt til <select class="input sm" data-flytt="${s.id}" aria-label="Flytt økta til en annen dag">${dager.join('')}</select></label>
+    ${s.type === 'okt' ? `<label class="small">Varighet <select class="input sm" data-varighet="${s.id}" aria-label="Varighet for økta">${valg.map((m) => `<option value="${m}" ${m === s.minutter ? 'selected' : ''}>${fmtDuration(m * 60)}</option>`).join('')}</select></label>` : ''}
+    ${s.laast ? `<button class="linkish small" data-laas-opp="${s.id}">La planen tilpasse økta igjen</button>` : ''}
+  </div>`;
 }
 
 function findSession(id) {
@@ -200,16 +265,21 @@ function sessionRow(s, today) {
   }
   const w = s.type === 'test' ? rampWorkout() : sessionWorkout(s, app.levels);
   const fam = s.type === 'okt' ? FAMILIES[s.familie] : null;
+  const t = s.tilpasset;
+  const vekk = t && (t.kind === 'borte' || t.kind === 'flyttet_bort') && s.status === 'planlagt';
   const status = s.status === 'gjort'
     ? `<a class="st-done" href="#/okt/${s.rideId}">${icon('check-circle', { size: 18 })}Gjort</a>`
     : s.status === 'hoppet' ? `<span class="muted small">Hoppet over <button class="linkish" data-skip="${s.id}">angre</button></span>`
-      : `<div class="btn-row"><button class="btn sm ${s.dato === today ? 'primary' : 'quiet'}" data-start="${s.id}">${icon('play', { size: 14, bold: true })}Start</button>${s.dato <= today ? `<button class="linkish small" data-skip="${s.id}">Hopp over</button>` : ''}</div>`;
-  return `<div class="sess">
+      : vekk ? `<span class="muted small">${t.kind === 'borte' ? 'Borte' : 'Ikke kjørt'}${t.til ? ` · flyttet til ${esc(DAGER[weekday(t.til)].toLowerCase())}` : ''}</span>`
+        : `<div class="btn-row"><button class="btn sm ${s.dato === today ? 'primary' : 'quiet'}" data-start="${s.id}">${icon('play', { size: 14, bold: true })}Start</button>${s.dato <= today ? `<button class="linkish small" data-skip="${s.id}">Hopp over</button>` : ''}</div>`;
+  const merke = t ? ` <span class="tag sm dyn-tag k-${t.kind}">${esc(KIND[t.kind]?.navn || 'Tilpasset')}</span>` : s.laast ? ' <span class="tag sm">Låst</span>' : '';
+  const kanEndres = s.status === 'planlagt' && s.dato >= today && !vekk;
+  return `<div class="sess${vekk ? ' vekk' : ''}${t ? ' tilpasset' : ''}">
     ${dayTxt}
     <span>${profileSvg(w, { ftp: app.profile.ftp, width: 150, height: 34, cls: 'mini', showFtp: false })}</span>
-    <span><span class="ttl">${esc(w.name)}</span><br><span class="small muted">${fmtDuration(totalDuration(w))}${w.meta?.level ? ` · nivå ${fmtNum(w.meta.level, 1)} ${esc((SYSTEM_NAVN[w.meta.system] || '').toLowerCase())}` : ''}</span></span>
+    <span><span class="ttl">${esc(w.name)}</span>${merke}<br><span class="small muted">${fmtDuration(totalDuration(w))}${w.meta?.level ? ` · nivå ${fmtNum(w.meta.level, 1)} ${esc((SYSTEM_NAVN[w.meta.system] || '').toLowerCase())}` : ''}</span></span>
     ${status}
-    <details><summary>Hvorfor denne økta?</summary>${whyBlock({ hvorfor: s.hvorfor || fam?.hvorfor, valgt: s.valgt, kilder: s.kilder })}<p style="margin-top:var(--s2)"><button class="linkish small" data-zwo="${s.id}">Last ned som .zwo</button></p></details>
+    <details${t && s.dato >= today && s.dato <= addDays(today, 1) ? ' open' : ''}><summary>${t ? 'Hvorfor er økta endret?' : 'Hvorfor denne økta?'}</summary>${tilpassetNotis(s)}${whyBlock({ hvorfor: s.hvorfor || fam?.hvorfor, valgt: s.valgt, kilder: s.kilder })}${kanEndres ? redigerOkt(s, today) : ''}<p style="margin-top:var(--s2)"><button class="linkish small" data-zwo="${s.id}">Last ned som .zwo</button></p></details>
   </div>`;
 }
 

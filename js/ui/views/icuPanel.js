@@ -50,6 +50,7 @@ export function icuHendelser(root, onEndret) {
       btn.lastChild.textContent = 'Henter data …';
       const r = await icu.synk({ helt: true });
       glemAnalyse();
+      window.dispatchEvent(new CustomEvent('icu-synk'));
       toast(`Koblet til som ${icu.cfg.navn}. Hentet ${r.aktiviteter} aktiviteter og ${r.helsedager} dager med helsedata.`, 'ok', 8000);
       onEndret();
     } catch (ex) {
@@ -72,6 +73,7 @@ export function icuHendelser(root, onEndret) {
       if (!ok) return;
       await icu.kobleFra();
       glemAnalyse();
+      window.dispatchEvent(new CustomEvent('icu-synk'));
       toast('Koblet fra.');
       onEndret();
       return;
@@ -82,6 +84,7 @@ export function icuHendelser(root, onEndret) {
     try {
       const r = await icu.synk({ helt: b.id === 'icu-alt' });
       glemAnalyse();
+      window.dispatchEvent(new CustomEvent('icu-synk'));
       toast(`Hentet ${r.aktiviteter} aktiviteter og ${r.helsedager} dager med helsedata.`);
       onEndret();
     } catch (ex) {

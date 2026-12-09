@@ -1,6 +1,6 @@
 // I dag: dagens økt, utstyr, FTP og uka.
 import { icon, esc } from '../dom.js';
-import { app, navigate } from '../../app.js';
+import { app, navigate, toast } from '../../app.js';
 import { devices } from '../../devices.js';
 import { profileSvg } from '../chart.js';
 import { metricsRow, whyBlock, deviceRows, handleDeviceClick } from './common.js';
@@ -11,6 +11,8 @@ import { zoneOf } from '../../workout/model.js';
 import { FAMILIES } from '../../plan/library.js';
 import { icu } from '../../garmin/icu.js';
 import { hentAnalyse } from '../../garmin/data.js';
+import { tilpassetNotis } from './dynamiskUi.js';
+import { oppdaterPlan, sisteEndringer, hentFolelse, lagreFolelse } from '../../plan/dynamisk.js';
 
 export function renderHome(root) {
   const today = isoDate();
@@ -21,18 +23,19 @@ export function renderHome(root) {
 
   if (t && t.session.type === 'test') {
     todayWorkout = rampWorkout();
-    todayHtml = todayCard({ title: 'Ramptest', w: todayWorkout, why: { hvorfor: t.session.hvorfor, valgt: t.session.valgt, kilder: t.session.kilder }, sub: `Dagens økt i planen, uke ${t.week.nr}` });
+    todayHtml = todayCard({ title: 'Ramptest', w: todayWorkout, why: { hvorfor: t.session.hvorfor, valgt: t.session.valgt, kilder: t.session.kilder }, sub: `Dagens økt i planen, uke ${t.week.nr}`, notis: tilpassetNotis(t.session) });
   } else if (t) {
     todayWorkout = sessionWorkout(t.session, app.levels);
     todayHtml = todayCard({
       title: todayWorkout.name, w: todayWorkout, sub: `Dagens økt i planen, uke ${t.week.nr}`,
       why: { hvorfor: FAMILIES[t.session.familie].hvorfor, valgt: t.session.valgt, kilder: t.session.kilder },
+      notis: tilpassetNotis(t.session),
     });
   } else if (app.plan) {
     todayHtml = `<div class="panel today">
       <img class="hero" src="bilder/hero.webp" srcset="bilder/hero-960.webp 960w, bilder/hero.webp 1600w" sizes="(max-width: 1100px) 100vw, 900px" width="1600" height="900" alt="Rytter i hvit drakt med sonestripe og O Korshaug-logo på ryggen sykler langs en fjordvei i blåtimen, med granskog, et hus med lys i vinduene og snødekte fjell bak.">
-      <div class="title">Hviledag</div>
-      <p class="lead">Ingen økt i planen i dag. Hvile er en del av treningen: det er nå kroppen bygger seg opp.</p>
+      ${borteIDag(today) ? `<div class="title">Borte i dag</div>${tilpassetNotis(borteIDag(today))}` : `<div class="title">Hviledag</div>
+      <p class="lead">Ingen økt i planen i dag. Hvile er en del av treningen: det er nå kroppen bygger seg opp.</p>`}
       ${nxt ? `<p class="muted">Neste økt: <b>${esc(nxt.session.tittel)}</b> ${fmtDate(nxt.session.dato)} (${DAGER_KORT[nxt.session.dag].toLowerCase()}).</p>` : ''}
       <div class="btn-row"><a class="btn quiet" href="#/okter">Kjør en økt likevel</a><a class="btn quiet" href="#/plan">Se planen</a></div>
     </div>`;
@@ -54,6 +57,7 @@ export function renderHome(root) {
       ${weekStrip()}
     </div>
     <aside class="stack">
+      <div id="home-fb"></div>
       <div id="home-df"></div>
       <section class="panel">
         <div class="panel-head"><h2 class="h-sec">Utstyr</h2></div>
@@ -86,12 +90,26 @@ export function renderHome(root) {
   };
   visDagsform();
   window.addEventListener('icu-synk', visDagsform);
-  return () => { devices.removeEventListener('status', onStatus); clearInterval(timer); window.removeEventListener('icu-synk', visDagsform); };
+  visTilbakemelding(root);
+  root.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-folelse]');
+    if (!b) return;
+    const [id, rpe] = b.dataset.folelse.split('|');
+    const for_ = new Set(sisteEndringer().map((x) => x.id + x.kind));
+    await lagreFolelse(id, +rpe);
+    const nye = (await oppdaterPlan()).filter((x) => !for_.has(x.id + x.kind));
+    toast(nye.length ? `Lagret. Planen er tilpasset: ${nye[0].tekst}` : 'Lagret. Planen står som den er.', 'ok', 9000);
+    visTilbakemelding(root);
+  });
+  const omTegn = () => navigate('#/hjem');
+  window.addEventListener('plan-endret', omTegn);
+  return () => { devices.removeEventListener('status', onStatus); clearInterval(timer); window.removeEventListener('icu-synk', visDagsform); window.removeEventListener('plan-endret', omTegn); };
 }
 
-function todayCard({ title, w, why, sub }) {
+function todayCard({ title, w, why, sub, notis = '' }) {
   return `<section class="panel today" aria-labelledby="today-title">
     <div><h2 class="title" id="today-title">${esc(title)}</h2><p class="muted" style="margin-top:var(--s2)">${esc(sub)}</p></div>
+    ${notis}
     ${profileSvg(w, { ftp: app.profile.ftp, width: 1000, height: 150, label: `Profil for ${title}` })}
     ${metricsRow(w)}
     ${w.description ? `<p class="lead">${esc(w.description)}</p>` : ''}
@@ -148,5 +166,38 @@ function dagsformKort(df) {
   return `<section class="panel df df-${df.niva} df-mini" aria-labelledby="hdf-t">
     <div class="panel-head"><h2 class="h-sec" id="hdf-t">Dagsform</h2><a class="small" href="#/form">Se form</a></div>
     <div class="df-head">${icon(DF_IKON[df.niva], { size: 28, bold: true })}<div><p class="df-title">${esc(df.tittel)}</p><p class="small" style="color:var(--ink-2);margin-top:var(--s1)">${esc(forste.tekst)}</p></div></div>
+  </section>`;
+}
+
+function borteIDag(today) {
+  for (const w of app.plan?.uker || []) for (const s of w.okter) if (s.dato === today && s.tilpasset?.kind === 'borte') return s;
+  return null;
+}
+
+const FOLELSE = [[3, 'Lett'], [5, 'Passe'], [7, 'Hard'], [9, 'Svært hard']];
+
+/** Spør hvordan siste økt kjentes: Tråkk-økta (lenke til skjemaet) eller Garmin-aktiviteten (svar her). */
+async function visTilbakemelding(root) {
+  const box = root.querySelector('#home-fb');
+  if (!box) return;
+  const grense = Date.now() - 3 * 86400000;
+  const r = app.rides.find((x) => !x.simulert);
+  if (r && !r.feedback && r.startedAt >= grense) {
+    box.innerHTML = `<section class="panel fb-kort" aria-labelledby="hfb-t">
+      <h2 class="h-sec" id="hfb-t">Hvordan føltes økta?</h2>
+      <p class="small" style="color:var(--ink-2);margin-top:var(--s2)">«${esc(r.workout.name)}» ${esc(fmtDateTime(r.startedAt))}. Svaret justerer nivået og planen de neste dagene.</p>
+      <div class="btn-row" style="margin-top:var(--s3)"><a class="btn sm primary" href="#/okt/${r.id}">Svar nå</a></div>
+    </section>`;
+    return;
+  }
+  if (!icu.tilkoblet) { box.innerHTML = ''; return; }
+  const [d, folelse] = await Promise.all([hentAnalyse(), hentFolelse()]);
+  const idag = isoDate();
+  const a = [...d.akts].reverse().find((x) => x.kilde !== 'Tråkk' && x.icuId && x.dato >= addDays(idag, -2));
+  if (!a || a.rpe != null || folelse[a.icuId]) { box.innerHTML = ''; return; }
+  box.innerHTML = `<section class="panel fb-kort" aria-labelledby="hfb-t">
+    <h2 class="h-sec" id="hfb-t">Hvordan føltes ${esc(a.navn.toLowerCase())}?</h2>
+    <p class="small" style="color:var(--ink-2);margin-top:var(--s2)">${esc(fmtDateTime(a.start))} · ${fmtDuration(a.sek)} fra Garmin. Var den hard, får du en roligere sykkeløkt dagen etter.</p>
+    <div class="fb-valg" role="group" aria-label="Hvor hard var den?">${FOLELSE.map(([v, n]) => `<button class="btn sm quiet" data-folelse="${esc(a.icuId)}|${v}">${n}</button>`).join('')}</div>
   </section>`;
 }

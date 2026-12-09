@@ -11,6 +11,7 @@ import { renderSettings } from './ui/views/settings.js';
 import { renderForm } from './ui/views/form.js';
 import { icu } from './garmin/icu.js';
 import { autoSynk } from './garmin/data.js';
+import { oppdaterPlan } from './plan/dynamisk.js';
 import { isRiding, interruptedRide, saveInterrupted } from './ride.js';
 import { kv } from './store.js';
 import { setSound } from './ui/audio.js';
@@ -98,6 +99,8 @@ async function start() {
   if (qs.has('hastighet')) app.timeScale = Math.max(1, Math.min(60, +qs.get('hastighet') || 1));
   await app.load();
   await icu.load();
+  // Den dynamiske planen: juster dagens og de neste øktene før første visning.
+  await oppdaterPlan().catch((err) => console.warn('Kunne ikke tilpasse planen:', err));
   setSound(app.settings.lyd);
   initCites(document.getElementById('dlg-cite'));
   document.getElementById('dev-chips').addEventListener('click', onChip);
@@ -116,8 +119,9 @@ async function start() {
   await route();
   showInterrupted();
   autoSynk();
-  // Hent nye Garmin-data når appen har ligget i bakgrunnen en stund.
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !isRiding()) autoSynk(); });
+  window.addEventListener('icu-synk', () => { oppdaterPlan().catch(() => {}); });
+  // Hent nye Garmin-data og tilpass planen når appen har ligget i bakgrunnen en stund (ny dag, ny dagsform).
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !isRiding()) { autoSynk(); oppdaterPlan().catch(() => {}); } });
   // Lagre en uferdig økt hvis fanen lukkes midt i.
   window.addEventListener('beforeunload', (e) => { if (isRiding()) { e.preventDefault(); e.returnValue = ''; } });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});

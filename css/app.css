@@ -590,6 +590,53 @@ details.tbl summary { cursor: pointer; color: var(--ink-3); font-size: 14px; wid
 details.tbl summary:hover { color: var(--ink); }
 details.tbl table { margin-top: var(--s3); }
 
+/* ---------- dynamisk plan ---------- */
+.dyn .prose { max-width: 72ch; }
+.dyn-list { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; }
+.dyn-row { display: grid; grid-template-columns: 112px 28px minmax(0, 1fr) auto; gap: var(--s3); align-items: start; padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.dyn-row:first-child { border-top: 0; }
+.dyn-dag { font-weight: 700; font-size: 14px; padding-top: 2px; }
+.dyn-ico { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line-2); color: var(--ink); }
+.dyn-txt b { font-weight: 700; }
+.dyn-txt p { color: var(--ink-2); margin-top: 2px; max-width: 70ch; }
+.dyn-row > .linkish { padding-top: 4px; }
+.k-roligere .dyn-ico, .k-lettere .dyn-ico, .k-kortere .dyn-ico { border-color: var(--z2); color: var(--z2); }
+.k-flyttet .dyn-ico, .k-hardere .dyn-ico { border-color: var(--z5); color: var(--z5); }
+.k-borte .dyn-ico, .k-flyttet_bort .dyn-ico { border-style: dashed; color: var(--ink-3); }
+.tag.sm { height: 20px; font-size: 11px; padding: 0 6px; vertical-align: 2px; }
+.dyn-tag.k-roligere, .dyn-tag.k-lettere, .dyn-tag.k-kortere { border-color: var(--z2); color: var(--z2); }
+.dyn-tag.k-flyttet, .dyn-tag.k-hardere { border-color: var(--z5); color: var(--z5); }
+.dyn-tag.k-borte, .dyn-tag.k-flyttet_bort { border-style: dashed; }
+.dyn-tom { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s4); color: var(--ink-2); }
+.dyn-tom .ico { color: var(--ok); }
+.dyn-borte { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s4); }
+.dyn-borte .label { margin-right: var(--s2); }
+.dyn-chip { display: inline-flex; gap: var(--s3); align-items: center; height: 32px; padding: 0 var(--s3); border: 1px dashed var(--line-2); font-size: 14px; }
+.dyn-notis { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--s3); align-items: start; padding: var(--s3) var(--s4); margin: var(--s3) 0; background: var(--bg-3); border-left: 3px solid var(--ink-3); color: var(--ink-2); font-size: 15px; }
+.dyn-notis .ico { margin-top: 3px; color: var(--ink); }
+.dyn-notis b { color: var(--ink); margin-right: 4px; }
+.dyn-notis.k-roligere, .dyn-notis.k-lettere, .dyn-notis.k-kortere { border-left-color: var(--z2); }
+.dyn-notis.k-roligere .ico, .dyn-notis.k-lettere .ico, .dyn-notis.k-kortere .ico { color: var(--z2); }
+.dyn-notis.k-flyttet, .dyn-notis.k-hardere { border-left-color: var(--z5); }
+.dyn-notis.k-flyttet .ico, .dyn-notis.k-hardere .ico { color: var(--z5); }
+.dyn-notis .cites { margin-top: var(--s2); }
+.today .dyn-notis { margin: 0; }
+.sess.vekk > span:not(:first-child), .sess.vekk .ttl { opacity: 0.55; }
+.sess.vekk .ttl { text-decoration: line-through; text-decoration-color: var(--ink-3); }
+.sess-edit { display: flex; flex-wrap: wrap; gap: var(--s4); align-items: center; margin-top: var(--s3); padding-top: var(--s3); border-top: 1px dashed var(--line); }
+.sess-edit label { display: inline-flex; gap: var(--s2); align-items: center; color: var(--ink-2); }
+.input.sm { height: 34px; padding: 0 var(--s2); font-size: 14px; width: auto; }
+.fb-top { border-top: 4px solid var(--ink); }
+.fb-top .choice.big span { min-width: 180px; }
+.fb-svar { border-top-color: var(--ok); }
+.fb-plan { display: grid; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.fb-plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.fb-plan li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s2); align-items: start; color: var(--ink-2); }
+.fb-plan li .ico { margin-top: 3px; color: var(--ink); }
+.fb-kort { border-top: 4px solid var(--ink); }
+.fb-valg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s4); }
+.fb-valg .btn { padding: 0 var(--s2); }
+
 /* ---------- smale skjermer ---------- */
 @media (max-width: 1100px) {
   .grid-2, .lib { grid-template-columns: 1fr; }
@@ -626,6 +673,11 @@ details.tbl table { margin-top: var(--s3); }
   .r-main { grid-template-columns: 1fr 1fr; }
   .r-cell.power { grid-column: 1 / -1; grid-row: auto; }
   .dist-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .dyn-row { grid-template-columns: 28px minmax(0, 1fr); }
+  .dyn-row .dyn-dag { grid-column: 1 / -1; }
+  .dyn-row > .linkish { grid-column: 2; justify-self: start; }
+  .fb-valg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fb-top .choice.big span { min-width: 0; }
   .dist-row .tid-bar { grid-column: 1 / -1; order: 3; }
   .df-title { font-size: 28px; }
   .sync-box { justify-items: start; text-align: left; }
