@@ -70,7 +70,7 @@ const FASE_INFO = {
   videre: { hvorfor: 'Uten måldato går planen i blokker på fire uker: tre uker med økende belastning og én lettere uke med test.', kilder: ['praksis', 'stoggl2015'] },
 };
 
-const SLOT_FAMILIES = {
+export const SLOT_FAMILIES = {
   S2: ['tempo', 'sweetspot', 'sweetspot_klatring', 'terskel', 'over_under'],
   S3: ['vo2_lange', 'vo2_8min', 'korte_30_15', 'korte_40_20', 'pyramide', 'anaerob', 'mikrostot', 'sprint'],
   S1: ['utholdenhet', 'utholdenhet_bolger', 'utholdenhet_kadens', 'utholdenhet_spurter'],
@@ -486,16 +486,19 @@ export function weekStats(week, levels, ftp = 250) {
   return { tss: Math.round(tss), fordeling: secs ? zones.map((z) => z / secs) : [0, 0, 0] };
 }
 
+/** Økta skal ikke kjøres der den står: du er borte, eller den dynamiske planen har flyttet den. */
+const ikkeHer = (s) => s.tilpasset?.kind === 'borte' || s.tilpasset?.kind === 'flyttet_bort';
+
 /** Finn dagens økt (eller neste planlagte). */
 export function todaysSession(plan, today = isoDate()) {
   if (!plan) return null;
-  for (const w of plan.uker) for (const s of w.okter) if (s.dato === today && s.status === 'planlagt' && s.type !== 'mal') return { week: w, session: s };
+  for (const w of plan.uker) for (const s of w.okter) if (s.dato === today && s.status === 'planlagt' && s.type !== 'mal' && !ikkeHer(s)) return { week: w, session: s };
   return null;
 }
 
 export function nextSession(plan, today = isoDate()) {
   if (!plan) return null;
-  for (const w of plan.uker) for (const s of w.okter) if (s.dato >= today && s.status === 'planlagt') return { week: w, session: s };
+  for (const w of plan.uker) for (const s of w.okter) if (s.dato >= today && s.status === 'planlagt' && !ikkeHer(s)) return { week: w, session: s };
   return null;
 }
 

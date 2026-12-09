@@ -131,6 +131,15 @@ assert.match(opplastet[0].external_id, /^trakk-/);
 assert.ok(opplastet[0].bytes > 200);
 step(`opplastet: «${opplastet[0].name}» (${opplastet[0].external_id}, ${opplastet[0].bytes} byte)`);
 
+// 7b. «Hvordan føltes økta?» står øverst etter økta, og svaret viser hva som endret seg.
+await page.waitForSelector('.fb-top #fb-form');
+await page.click('#fb-form label.choice:has-text("Svært hard")');
+await page.click('#fb-form button[type="submit"]');
+await page.waitForSelector('.fb-svar');
+assert.match(await page.textContent('.fb-svar'), /Takk! Dette endret seg/);
+await page.locator('.fb-svar').screenshot({ path: `${OUT}/tilbakemelding-svar.png` });
+step('tilbakemelding: ' + (await page.textContent('.fb-svar .fb-plan')).replace(/\s+/g, ' ').trim().slice(0, 80));
+
 // 8. Smal skjerm (390 px) via iframe på samme opprinnelse
 await page.setViewportSize({ width: 900, height: 3200 });
 await page.goto(base + 'manifest.webmanifest');

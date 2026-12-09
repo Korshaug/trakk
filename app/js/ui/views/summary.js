@@ -11,6 +11,8 @@ import { zoneOf } from '../../workout/model.js';
 import { folderPermission, writeFile, download, pickFolder, folderSupported } from '../../files/folder.js';
 import { fmtClock, fmtDateTime, fmtDuration, fmtNum } from '../../util.js';
 import { audio } from '../audio.js';
+import { oppdaterPlan, sisteEndringer } from '../../plan/dynamisk.js';
+import { KIND } from './dynamiskUi.js';
 
 export async function renderSummary(root, { id }) {
   const ride = await rides.get(id);
@@ -21,6 +23,7 @@ export async function renderSummary(root, { id }) {
   const laps = lapRows(ride).filter((l) => l.role !== 'warmup' || l.dur > 120);
   const prevBest = bestBefore(ride);
 
+  let planEndr = null;
   const draw = (levelInfo = null) => {
     const fb = ride.feedback;
     const prs = Object.entries(st.best || {}).filter(([w, v]) => v && prevBest[w] && v > prevBest[w]);
@@ -32,6 +35,8 @@ export async function renderSummary(root, { id }) {
       </div>
       <div class="btn-row">${fileButtons(ride)}</div>
     </div>
+
+    ${!fb ? `<section class="panel fb-top" id="fb" style="margin-top:var(--s5)">${feedbackForm(ride)}</section>` : planEndr ? `<section class="panel fb-top fb-svar" id="fb" style="margin-top:var(--s5)">${feedbackDone(fb, levelInfo, planEndr)}</section>` : ''}
 
     ${ramp ? rampCard(ramp) : ''}
 
@@ -55,16 +60,14 @@ export async function renderSummary(root, { id }) {
       ${rideChartSvg(ride)}
     </section>
 
-    <div class="grid-2" style="margin-top:var(--s5)">
+    <div class="${fb && !planEndr ? 'grid-2' : ''}" style="margin-top:var(--s5)">
       <section class="panel">
         <div class="panel-head"><h2 class="h-sec">Intervaller</h2></div>
         ${laps.length ? `<table class="laps"><thead><tr><th>Del</th><th>Tid</th><th>Mål</th><th>Snitt</th><th>Treff</th><th>Puls</th><th>Kadens</th></tr></thead><tbody>
           ${laps.map((l) => `<tr><td>${l.frac != null ? `<span class="z" style="background:var(--z${zoneOf(l.frac)})"></span>` : '<span class="z" style="box-shadow:inset 0 0 0 1px var(--line-2)" title="Uten mål"></span>'}${esc(l.label)}</td><td class="num">${fmtClock(l.dur)}</td><td class="num">${l.target ?? 'fri'}</td><td class="num">${l.avg}</td><td class="num">${l.pct != null && (l.role === 'work' || l.role === 'test') ? l.pct + ' %' : '–'}</td><td class="num">${l.hr ?? '–'}</td><td class="num">${l.cad || '–'}</td></tr>`).join('')}
         </tbody></table>` : '<p class="muted">Ingen intervaller å vise.</p>'}
       </section>
-      <section class="panel" id="fb">
-        ${fb ? feedbackDone(fb, levelInfo) : feedbackForm(ride)}
-      </section>
+      ${fb && !planEndr ? `<section class="panel" id="fb">${feedbackDone(fb, levelInfo, null)}</section>` : ''}
     </div>`;
   };
 
@@ -84,9 +87,22 @@ export async function renderSummary(root, { id }) {
     await rides.put(ride);
     await app.refreshRides();
     if (info && info.after > info.before) audio.levelUp();
+    // Kjør den dynamiske planen og vis hva svaret endret.
+    const for_ = new Set(sisteEndringer().map((x) => x.id + x.kind + x.tekst));
+    const etter = await oppdaterPlan().catch(() => []);
+    planEndr = app.plan ? etter.filter((x) => !for_.has(x.id + x.kind + x.tekst)) : 'ingen-plan';
     draw(info);
+    root.querySelector('#fb')?.scrollIntoView({ block: 'nearest' });
   });
-  root.addEventListener('input', (e) => { if (e.target.name === 'rpe') root.querySelector('#rpe-val').textContent = e.target.value; });
+  // Anstrengelsen følger opplevelsen til du flytter glidebryteren selv.
+  let rpeRort = false;
+  const RPE_FOR = { lett: 3, passe: 5, hard: 7, svaert_hard: 9, klarte_ikke: 10 };
+  root.addEventListener('input', (e) => { if (e.target.name === 'rpe') { rpeRort = true; root.querySelector('#rpe-val').textContent = e.target.value; } });
+  root.addEventListener('change', (e) => {
+    if (e.target.name !== 'opplevelse' || rpeRort) return;
+    const r = root.querySelector('#rpe');
+    if (r) { r.value = RPE_FOR[e.target.value] ?? 5; root.querySelector('#rpe-val').textContent = r.value; }
+  });
   root.addEventListener('click', async (e) => {
     if (e.target.closest('#dl-fit')) download(ride.fitName, ride.fit);
     if (e.target.closest('#save-fit')) {
@@ -157,8 +173,8 @@ function rampCard(r) {
 
 function feedbackForm(ride) {
   return `<form id="fb-form" class="stack">
-    <h2 class="h-sec">Hvordan gikk det?</h2>
-    <p class="prose small">Svaret justerer nivået ditt, så neste økt av samme type blir passe hard. Gøy-scoren brukes når planen velger økter.</p>
+    <h2 class="h-sec">Hvordan føltes økta?</h2>
+    <p class="prose small">Svaret justerer nivået for denne økttypen og planen de neste dagene. Kjentes den tung, blir neste harde økt lettere. Gøy-scoren styrer hvilke økttyper planen velger.</p>
     <fieldset class="fb-group"><legend>Opplevelse</legend>
       <div class="choices">${OPPLEVELSE.map((o) => `<label class="choice big"><input type="radio" name="opplevelse" value="${o.id}"><span>${esc(o.navn)}<small>${esc(o.tekst)}</small></span></label>`).join('')}</div>
     </fieldset>
@@ -176,13 +192,17 @@ function feedbackForm(ride) {
   </form>`;
 }
 
-function feedbackDone(fb, info) {
+function feedbackDone(fb, info, planEndr) {
   const o = OPPLEVELSE.find((x) => x.id === fb.opplevelse);
+  const plan = planEndr == null ? '' : planEndr === 'ingen-plan' ? '<div class="fb-plan"><span class="label">Planen</span><p class="small muted">Du har ingen plan ennå. Svaret lagres og brukes når assistenten lager en.</p></div>' : `<div class="fb-plan"><span class="label">Planen</span>${planEndr.length
+    ? `<ul>${planEndr.slice(0, 4).map((e) => `<li>${icon(KIND[e.kind]?.ikon || 'gauge', { size: 16, bold: true })}<span>${esc(e.tekst)}</span></li>`).join('')}</ul><a class="small" href="#/plan">Se planen</a>`
+    : '<p class="small muted">Planen står som den er. Neste økt av samme type får det nye nivået.</p>'}</div>`;
   return `<div class="stack">
-    <h2 class="h-sec">Tilbakemelding</h2>
+    <h2 class="h-sec">${planEndr ? 'Takk! Dette endret seg' : 'Tilbakemelding'}</h2>
     <p class="prose">${esc(o?.navn || '')} · anstrengelse ${fb.rpe}/10${fb.goy ? ` · gøy ${fb.goy}/5` : ''}</p>
     ${fb.kommentar ? `<p class="prose small">«${esc(fb.kommentar)}»</p>` : ''}
     ${info ? `<div class="levelup">${icon(info.after > info.before ? 'trend-up' : 'gauge', { size: 28, bold: true })}<div><span class="label">${esc(SYSTEM_NAVN[info.system])}</span><br><span class="from num">${fmtNum(info.before, 1)}</span> → <span class="to num">${fmtNum(info.after, 1)}</span></div></div>
     <p class="small muted">${info.after > info.before ? 'Neste økt av denne typen blir litt hardere.' : info.after < info.before ? 'Neste økt av denne typen blir litt lettere.' : 'Nivået står stille til neste økt.'} ${esc(info.note || '')}</p>` : ''}
+    ${plan}
   </div>`;
 }

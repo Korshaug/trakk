@@ -117,8 +117,9 @@ step(`.fit: ${messages.recordMesgs.length} målepunkter, ${messages.lapMesgs.len
 await page.click('input[name="opplevelse"][value="lett"]', { force: true });
 await page.click('input[name="goy"][value="5"]', { force: true });
 await page.click('#fb-form button[type="submit"]');
-await page.waitForSelector('#fb .h-sec:has-text("Tilbakemelding")');
-step('tilbakemelding lagret');
+await page.waitForSelector('#fb .h-sec:has-text("Takk! Dette endret seg")');
+assert.match(await page.textContent('#fb'), /anstrengelse 3\/10/, 'anstrengelsen følger «Lett»');
+step('tilbakemelding lagret: ' + (await page.textContent('#fb .fb-plan')).replace(/\s+/g, ' ').trim().slice(0, 70));
 
 // ---------- 6. Ramptest ----------
 await page.goto(base + '?hastighet=30#/hjem');

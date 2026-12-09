@@ -281,3 +281,109 @@ test('Garmin-tegn løfter restitusjon i stagnasjonshjelperen', () => {
 });
 
 function addD(s, n) { const [y, m, d] = s.split('-').map(Number); const x = new Date(y, m - 1, d); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
+
+// ---------- dynamisk plan ----------
+const { tilpassPlan, angre, annenHard } = await imp('plan/adapt.js');
+const { todaysSession } = await imp('plan/engine.js');
+
+/** Plan med kjent første uke (man 7. des.): tir terskel, tor 30/15, lør langtur, søn rolig. */
+function lagDynPlan() {
+  const plan = generatePlan({ ...baseAnswers, mal: 'ftp', malDato: '', harDato: false, dager: [1, 3, 5, 6], timer: 6, misliker: [], annen: { timer: 0, hardhet: 'moderat', dager: [] } }, { today: '2026-12-07', levels: initialLevels('noe'), funScores: {} });
+  const fam = (id) => ({ familie: id, tittel: FAMILIES[id].navn, hvorfor: FAMILIES[id].hvorfor, kilder: FAMILIES[id].kilder, valgt: [] });
+  const w = plan.uker[0];
+  w.start = '2026-12-07';
+  w.type = 'belastning';
+  w.okter = [
+    { id: 'tir', dato: '2026-12-08', dag: 1, slot: 'S2', type: 'okt', minutter: 60, nivaaOffset: 0, status: 'planlagt', ...fam('terskel') },
+    { id: 'tor', dato: '2026-12-10', dag: 3, slot: 'S3', type: 'okt', minutter: 60, nivaaOffset: 0, status: 'planlagt', ...fam('korte_30_15') },
+    { id: 'lor', dato: '2026-12-12', dag: 5, slot: 'lang', type: 'okt', minutter: 120, nivaaOffset: 0, status: 'planlagt', ...fam('utholdenhet') },
+    { id: 'son', dato: '2026-12-13', dag: 6, slot: 'S1', type: 'okt', minutter: 60, nivaaOffset: 0, status: 'planlagt', ...fam('utholdenhet') },
+  ];
+  return plan;
+}
+const okt = (plan, id) => plan.uker[0].okter.find((s) => s.id === id);
+const lav = { niva: 'rolig', tittel: 'Ta det rolig i dag', grunner: [{ id: 'hrv', minus: true, tekst: 'HRV er lav.', kilder: ['plews2013'] }, { id: 'hp', minus: true, tekst: 'Hvilepulsen er høy.', kilder: ['buchheit2014'] }], kilder: ['plews2013', 'buchheit2014'] };
+
+test('dynamisk plan: lav dagsform flytter den harde økta til en rolig dag, og kjøringen er gjentakbar', () => {
+  const plan = lagDynPlan();
+  const r = tilpassPlan(plan, { idag: '2026-12-08', dagsform: lav });
+  assert.equal(okt(plan, 'tir').slot === 'S1' || okt(plan, 'tir').slot === 'R', true);
+  assert.equal(okt(plan, 'tir').tilpasset.kind, 'roligere');
+  assert.equal(okt(plan, 'son').familie, 'terskel');
+  assert.equal(okt(plan, 'son').tilpasset.kind, 'flyttet');
+  assert.equal(okt(plan, 'tor').familie, 'korte_30_15', 'torsdag står');
+  assert.equal(r.endringer.length, 2);
+  const en = JSON.stringify(plan.uker[0]);
+  tilpassPlan(plan, { idag: '2026-12-08', dagsform: lav });
+  assert.equal(JSON.stringify(plan.uker[0]), en, 'samme data gir samme plan');
+  // Ny data samme dag (dagsformen er god likevel): alt går tilbake.
+  tilpassPlan(plan, { idag: '2026-12-08', dagsform: null });
+  assert.equal(okt(plan, 'tir').familie, 'terskel');
+  assert.equal(okt(plan, 'son').familie, 'utholdenhet');
+  assert.equal(okt(plan, 'tir').base, undefined);
+});
+
+test('dynamisk plan: flyttingen ligger fast neste dag, og angre låser økta', () => {
+  const plan = lagDynPlan();
+  tilpassPlan(plan, { idag: '2026-12-08', dagsform: lav });
+  tilpassPlan(plan, { idag: '2026-12-09', dagsform: null });
+  assert.equal(okt(plan, 'son').familie, 'terskel', 'søndag beholder terskeløkta');
+  const p2 = lagDynPlan();
+  tilpassPlan(p2, { idag: '2026-12-08', dagsform: lav });
+  angre(p2, 'tir');
+  assert.equal(okt(p2, 'tir').familie, 'terskel');
+  assert.equal(okt(p2, 'son').familie, 'utholdenhet');
+  const r = tilpassPlan(p2, { idag: '2026-12-08', dagsform: lav });
+  assert.equal(okt(p2, 'tir').familie, 'terskel', 'låst økt røres ikke');
+  assert.equal(r.endringer.length, 0);
+});
+
+test('dynamisk plan: forsiktig gir lettere drag; tapt hard økt flyttes; fotball i går flytter dagens', () => {
+  const p1 = lagDynPlan();
+  tilpassPlan(p1, { idag: '2026-12-08', dagsform: { ...lav, niva: 'forsiktig' } });
+  assert.equal(okt(p1, 'tir').nivaaOffset, -0.5);
+  assert.equal(okt(p1, 'tir').familie, 'terskel');
+
+  const p2 = lagDynPlan();
+  const r2 = tilpassPlan(p2, { idag: '2026-12-10' });
+  assert.equal(okt(p2, 'tir').tilpasset.kind, 'flyttet_bort');
+  assert.equal(okt(p2, 'son').familie, 'terskel');
+  assert.ok(r2.endringer.some((e) => e.id === 'son' && /ble ikke kjørt/.test(e.tekst)));
+  // Syklet han likevel tirsdag, flyttes ingenting.
+  const p3 = lagDynPlan();
+  tilpassPlan(p3, { idag: '2026-12-10', rides: [{ id: 'x', startedAt: Date.parse('2026-12-08T18:00'), stats: { durationS: 3600, if: 0.7 }, workout: { name: 'Fri' } }] });
+  assert.equal(okt(p3, 'son').familie, 'utholdenhet');
+
+  const fotball = { dato: '2026-12-07', kat: 'fotball', navn: 'Fotballtrening', sek: 5400, last: 95, soner: [2000, 2400, 1000], icuId: 'a1', rpe: null };
+  assert.ok(annenHard(fotball));
+  assert.ok(!annenHard(fotball, { a1: { rpe: 4 } }), 'egen vurdering slår belastningen');
+  const p4 = lagDynPlan();
+  const r4 = tilpassPlan(p4, { idag: '2026-12-08', akts: [fotball] });
+  assert.equal(okt(p4, 'tir').tilpasset.kind, 'roligere');
+  assert.equal(okt(p4, 'son').familie, 'terskel');
+  assert.match(r4.endringer.find((e) => e.id === 'tir').tekst, /fotballtrening i går/);
+});
+
+test('dynamisk plan: tunge tilbakemeldinger, lav gøy-score og sykdom', () => {
+  const ride = (dag, opplevelse, rpe) => ({ id: dag, startedAt: Date.parse(`2026-12-0${dag}T18:00`), stats: { durationS: 3600, if: 0.8 }, workout: { name: 'Sweetspot', meta: { family: 'sweetspot', system: 'sweetspot' } }, feedback: { opplevelse, rpe } });
+  const p1 = lagDynPlan();
+  tilpassPlan(p1, { idag: '2026-12-08', rides: [ride(5, 'svaert_hard', 9), ride(7, 'klarte_ikke', 10)] });
+  assert.equal(okt(p1, 'tir').nivaaOffset, -0.5);
+  assert.equal(okt(p1, 'tir').tilpasset.kind, 'lettere');
+
+  const p2 = lagDynPlan();
+  tilpassPlan(p2, { idag: '2026-12-08', funScores: { korte_30_15: 1.6 } });
+  const tor = okt(p2, 'tor');
+  assert.notEqual(tor.familie, 'korte_30_15');
+  assert.equal(FAMILIES[tor.familie].system, 'vo2');
+  assert.equal(tor.tilpasset.kind, 'ny_type');
+
+  const p3 = lagDynPlan();
+  p3.borte = [{ id: 'b1', fra: '2026-12-08', til: '2026-12-10', grunn: 'syk' }];
+  tilpassPlan(p3, { idag: '2026-12-08' });
+  assert.equal(okt(p3, 'tir').tilpasset.kind, 'borte');
+  assert.equal(okt(p3, 'tor').tilpasset.kind, 'borte');
+  assert.equal(okt(p3, 'son').familie, 'terskel', 'terskeløkta flyttes til første dag etter sykdommen som ikke er rett etter');
+  assert.equal(okt(p3, 'lor').familie, 'utholdenhet', 'langturen står');
+  assert.equal(todaysSession(p3, '2026-12-08'), null, 'ingen økt i dag når du er syk');
+});
